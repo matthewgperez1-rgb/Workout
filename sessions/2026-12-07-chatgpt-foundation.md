@@ -14,7 +14,7 @@
 Added AGENTS.md, STATUS.md, sessions/ instructions/template and this baseline record, plus entry pointers for supported clients. Existing application files are unchanged. The Gunny's existing CLAUDE.md receives only a preface; its original content is retained.
 
 ## Verification
-Documentation catalog/link/collision checks are recorded in the foundation PR and final room handoff. This note alone is not a PASS claim. Application tests and live acceptance: NOT RUN. Independent review: NOT PERFORMED (implementation and verification by the same agent).
+Documentation catalog/link/collision and exact remote-blob checks: PASS on the initial documentation head `3c43f84472b0e39b9253276c4d9686ad50944321`. Application tests were not run locally. Automatic GitHub QA ran on PR #2: FAIL, 49/51 tests passed, two run-plan expectations failed, browser tests were skipped and capture failed after skipped dependency installation. [Run evidence](https://github.com/matthewgperez1-rgb/Workout/actions/runs/47857533013); [follow-up issue](https://github.com/matthewgperez1-rgb/Workout/issues/3). Existing application, test and workflow blobs match the original baseline; that baseline was not separately rerun. Live acceptance: NOT RUN. Independent review: NOT PERFORMED (implementation and verification by the same agent).
 
 ## Handoff
 Follow STATUS.md for the project-specific unresolved work. AIPO's backlog tracks portfolio rollout and reconciliation. Resulting commit and PR links are recorded in the room after publishing.

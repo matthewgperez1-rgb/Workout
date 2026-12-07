@@ -13,11 +13,12 @@ Repository has modules/, tests/, scripts/, deployment/QA workflows, and archive/
 ## Verification
 - Repository structure and named documentation: inspected during December 7 inventory.
 - Coordination files: see the [foundation session](sessions/2026-12-07-chatgpt-foundation.md) and its PR.
-- Application runtime, live deployment and external-source parity: NOT RUN / NOT VERIFIED in this task.
+- Local application runtime, live deployment and external-source parity: NOT RUN / NOT VERIFIED in this task.
+- Automatic GitHub QA on the coordination PR: FAIL, 49/51 domain tests pass, two run-plan tests fail; browser tests skipped. [Run](https://github.com/matthewgperez1-rgb/Workout/actions/runs/47857533013). All existing application/test/workflow blobs match the captured baseline; it was not separately rerun. [Follow-up](https://github.com/matthewgperez1-rgb/Workout/issues/3).
 - Existing test/acceptance claims remain attributable to their original records; they were not rerun here.
 
 ## Next action
-Use existing build and verification commands when application changes are requested; preserve stored-data compatibility.
+Resolve the existing run-plan expectation mismatch and capture prerequisite failure in [issue #3](https://github.com/matthewgperez1-rgb/Workout/issues/3), preserving intended programming and stored-data compatibility.
 Owner: Matthew and the next assigned project worker.
 
 ## Continuity
