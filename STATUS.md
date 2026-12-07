@@ -18,7 +18,7 @@ Repository has modules/, tests/, scripts/, deployment/QA workflows, and archive/
 - Existing test/acceptance claims remain attributable to their original records; they were not rerun here.
 
 ## Next action
-Resolve the existing run-plan expectation mismatch and capture prerequisite failure in [issue #3](https://github.com/matthewgperez1-rgb/Workout/issues/3), preserving intended programming and stored-data compatibility.
+Investigate the observed run-plan expectation mismatch and capture prerequisite failure in [issue #3](https://github.com/matthewgperez1-rgb/Workout/issues/3), preserving intended programming and stored-data compatibility.
 Owner: Matthew and the next assigned project worker.
 
 ## Continuity
