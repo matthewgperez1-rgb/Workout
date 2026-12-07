@@ -2,6 +2,8 @@
 
 Observed at: 2026-12-07T15:40:00+00:00
 
+Lifecycle: paused / low priority, per Matthew on December 7, 2026. Documentation cleanup only; no active functional repair assignment.
+
 ## Evidence boundary
 This is an inventory baseline, not an application acceptance or deployment report.
 Baseline commit: `1251496c947db2f51665d918e958841fca60b141`. [Pinned evidence](https://github.com/matthewgperez1-rgb/Workout/blob/1251496c947db2f51665d918e958841fca60b141/README.md).
@@ -18,8 +20,8 @@ Repository has modules/, tests/, scripts/, deployment/QA workflows, and archive/
 - Existing test/acceptance claims remain attributable to their original records; they were not rerun here.
 
 ## Next action
-Investigate the observed run-plan expectation mismatch and capture prerequisite failure in [issue #3](https://github.com/matthewgperez1-rgb/Workout/issues/3), preserving intended programming and stored-data compatibility.
-Owner: Matthew and the next assigned project worker.
+No active development. Keep the observed QA findings in [issue #3](https://github.com/matthewgperez1-rgb/Workout/issues/3) deferred until Matthew requests reactivation. Preserve source and existing records; do not treat cleanup as authorization to change the training program or repair the app.
+Owner: Matthew decides whether to reactivate.
 
 ## Continuity
 Use [AGENTS.md](AGENTS.md) before work. [Sessions](sessions/README.md) record activity; [the room](https://github.com/matthewgperez1-rgb/ai-project-orchestrator/issues/1) holds cross-project discussion. Update this file when verified project state changes, without replacing unresolved states with a completion claim.
