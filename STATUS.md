@@ -1,4 +1,5 @@
 # Training Log: repository state
+See [5.1 round references](sessions/2026-12-26-fit.md).
 See [Apex 5.0](sessions/2026-12-26-apex.md) for self-directed sessions.
 See [4.1 round workflow](sessions/2026-12-26-blocks.md) for the latest changes.
  

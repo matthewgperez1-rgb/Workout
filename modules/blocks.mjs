@@ -1,4 +1,4 @@
-import {guidance} from './coach.mjs';
+import {guidance,priorRound} from './coach.mjs';
 import {esc,btn,icon} from './ui.mjs';
 import {measurementFor,unitLabel} from './exercises.mjs';
 import {loadText,repText,loggingMode} from './training.mjs';
@@ -42,14 +42,14 @@ export function current(l,c){
 function line(x,c,l,active){
  const {e,i,j,s}=x,u=measurementFor(e),label=esc(e.name),attrs=`data-e="${i}" data-s="${j}"`;
  const previous=e.sets[j-1]?.done?e.sets[j-1]:null;
- const last=priorExercise(c.data,e.exerciseId,e.name,l.date)?.exercise.sets.filter(t=>t.done&&t.kind!=='warmup').at(-1);
- const ref=previous||last;
+ const last=priorRound(priorExercise(c.data,e.exerciseId,e.name,l.date)?.exercise,j,u);
+ const ref=last||previous;
  const cue=active&&j===0?guidance(c,e):'';
  const input=(field,title)=>`<label>${esc(title)}<input type="number" min="0" max="10000" step="${field==='reps'&&u==='reps'?1:0.5}" inputmode="decimal" value="${esc(s[field]??0)}" ${attrs} data-field="${field}" aria-label="${label} round ${j+1} ${esc(title)}"></label>`;
  return `<article class="movement ${active?'focus':''} ${s.done?'logged':''}">
  <header><b>${esc(e.category)} · ${label}</b>${btn('Guide','guide','guide-link',`data-name="${label}" aria-label="Guide for ${label}"`)}</header>
  <small>Target ${esc(e.target)} ${unitLabel(u)}${e.tip?' · '+esc(e.tip):''}</small>
- ${ref?`<small>${previous?'Previous round':'Last session'} · ${ref.weight?esc(ref.weight)+' '+esc(loadText(e))+' × ':''}${esc(ref.reps)} ${unitLabel(u)}</small>`:''}
+ ${ref?`<small>${last?'Last time · R'+(j+1):'Previous round'} · ${ref.weight?esc(ref.weight)+' '+esc(loadText(e))+' × ':''}${esc(ref.reps)} ${unitLabel(u)}</small>`:''}
  ${cue?`<small class="cue">${esc(cue)}</small>`:''}<div class="set-row round-entry">${u==='sec'?btn('▶ Time','work-clock','work-clock',attrs):input('weight',loadText(e))}${input('reps',u==='reps'?repText(e):unitLabel(u))}
  <label class="tick">Done<input type="checkbox" data-field="done" ${attrs} ${s.done?'checked':''} aria-label="Complete ${label} round ${j+1}"></label></div>
  ${['skipped','unrecorded'].includes(e.status)?'<small>'+esc(e.status)+'</small>':''}
@@ -58,14 +58,16 @@ function line(x,c,l,active){
 export function board(l,c){
  const {list,g,r}=current(l,c),round=g.rounds[r],focus=round.find(pending);
  const next=list[list.indexOf(g)+1];
+ const history=c.data.lifts.filter(h=>h.finished&&h.session===l.session&&h.date<l.date&&h.blockNotes?.[g.key]?.trim?.()).sort((a,b)=>b.date.localeCompare(a.date))[0];
  return `<div class="block-board">
  <div class="switches">${list.map(b=>btn('Block '+b.key+'<small>'+b.rounds.filter(complete).length+' / '+b.rounds.length+' rounds</small>','block-go','',`data-key="${b.key}" aria-pressed="${b===g}"`)).join('')}</div>
  <section class="round-panel"><header><h2>Block ${g.key} · ${g.title}</h2><b>Round ${r+1}/${g.rounds.length}</b></header>
  <p>${g.rule}${!g.between?' · Move straight through':''}</p>
+ ${history?`<details class="last-note"><summary>Your last Block ${g.key} note · ${esc(history.date)}</summary><p>${esc(history.blockNotes[g.key])}</p></details>`:''}
  <div class="switches rounds">${g.rounds.map((a,index)=>btn((complete(a)?'✓ ':'')+'R'+(index+1),'block-go','',`data-key="${g.key}" data-round="${index}" aria-pressed="${r===index}"`)).join('')}</div>
  <div class="round-clock"><span id="clock-title">${esc(c.clockTitle||'Rest')}</span><strong id="timer-value"></strong>${btn('Start','timer-toggle','button compact','id="timer-toggle"')}${btn('Reset','timer-reset','button text compact')}</div>
  ${round.map(x=>line(x,c,l,x===focus)).join('')}
  <label class="field"><span>Block ${g.key} notes</span><textarea rows="2" data-block-note="${g.key}" placeholder="Effort, grip, substitutions or time limits">${esc(l.blockNotes?.[g.key]||'')}</textarea></label>
  ${r+1<g.rounds.length?btn('Next round','block-go','button secondary full',`data-key="${g.key}" data-round="${r+1}"`):next?btn('Go to Block '+next.key,'block-go','button secondary full',`data-key="${next.key}"`):btn('Review workout','session-review','button secondary full')}
- </section><div class="block-tools">${btn('Edit all sets & exercises','all-sets','button secondary compact')}${btn('Finish early','wrap-up','button text compact')}</div></div>`;
+ </section><div class="block-tools">${btn('Edit all sets & exercises','all-sets','button secondary compact')}${!l.finished&&list.some(b=>b.rounds.some(a=>a.some(pending)))?btn('Finish early','wrap-up','button text compact'):''}</div></div>`;
 }

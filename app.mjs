@@ -1,5 +1,5 @@
 import {pace as pacerTick} from './modules/pacer.mjs';
-import {designer,preview} from './modules/coach.mjs';
+import {designer,preview,priorRound} from './modules/coach.mjs';
 import {hybrid} from './modules/hybrid.mjs';
 import {current,hasBlocks,pending,summary} from './modules/blocks.mjs';
 import {picture,instructions,report} from './modules/field.mjs';
@@ -30,7 +30,7 @@ function go(page){state.page=page;if(page!=='library'&&page!=='exercise')state.l
 function protectEdit(kind,r,reason){const k=kind+':'+r.id;if(editProtected.has(k))return true;if(!store.audit(kind,r,reason)){toast(store.error);return false;}editProtected.add(k);r.revisedAt=stamp();return true;}
 function activeLog(){return store.data.lifts.find(l=>l.id===state.activeLift);}
 function findPlan(kind,date,source){return scheduleAt(store.data,kind,date).find(p=>p.source===source);}
-function startLift(date,source){const p=findPlan('lift',date,source);if(!p){toast('This workout is no longer scheduled here.');return;}state.selected=date;state.session=p;let l=logFor(store.data,p);if(!l){const phase=blockPhase(source);l={id:uid(),planId:p.id,sourceDate:source,date,session:p.info.name,coach:p.info.coach||'',created:stamp(),updated:stamp(),finished:false,logMode:date<today()?'backfill':'live',stages:{warmup:[],cooldown:[]},notes:'',exercises:p.info.moves.map(m=>{const preferred=store.data.notes['variant:'+m[0]],e=catalog.find(x=>x.id===preferred)||profile(m[0]),name=preferred?e.name:m[0],prev=priorExercise(store.data,e.id,name,date),unit=m[8]||(/seconds/i.test(m[4])?'sec':/meters/i.test(m[4])?'m':/minutes/i.test(m[4])?'min':e.unit),count=phase.reduce&&['Strength','Muscle','Accessory','Unilateral'].includes(m[5])?Math.max(1,m[1]-1):m[1];return {name,exerciseId:e.id,pattern:e.pattern,equipment:e.equipment,category:m[5],superset:m[6],rest:m[7],tip:m[4],unit,loadBasis:prev?.exercise.loadBasis,repBasis:prev?.exercise.repBasis,target:m[2],sets:Array.from({length:count},()=>({weight:prev?.exercise.sets.filter(s=>s.done&&s.kind!=='warmup').at(-1)?.weight??0,reps:m[2],done:false}))};})};store.data.lifts.push(l);if(!save()){store.data.lifts=store.data.lifts.filter(x=>x.id!==l.id);return;}}resetBoard(l);state.activeLift=l.id;state.openExercise=null;state.page='lift';render();}
+function startLift(date,source){const p=findPlan('lift',date,source);if(!p){toast('This workout is no longer scheduled here.');return;}state.selected=date;state.session=p;let l=logFor(store.data,p);if(!l){const phase=blockPhase(source);l={id:uid(),planId:p.id,sourceDate:source,date,session:p.info.name,coach:p.info.coach||'',created:stamp(),updated:stamp(),finished:false,logMode:date<today()?'backfill':'live',stages:{warmup:[],cooldown:[]},notes:'',exercises:p.info.moves.map(m=>{const preferred=store.data.notes['variant:'+m[0]],e=catalog.find(x=>x.id===preferred)||profile(m[0]),name=preferred?e.name:m[0],prev=priorExercise(store.data,e.id,name,date),unit=m[8]||(/seconds/i.test(m[4])?'sec':/meters/i.test(m[4])?'m':/minutes/i.test(m[4])?'min':e.unit),count=phase.reduce&&['Strength','Muscle','Accessory','Unilateral'].includes(m[5])?Math.max(1,m[1]-1):m[1];return {name,exerciseId:e.id,pattern:e.pattern,equipment:e.equipment,category:m[5],superset:m[6],rest:m[7],tip:m[4],unit,loadBasis:prev?.exercise.loadBasis,repBasis:prev?.exercise.repBasis,target:m[2],sets:Array.from({length:count},(_,j)=>({weight:(m[8]?priorRound(prev?.exercise,j,unit):prev?.exercise.sets.filter(s=>s.done&&s.kind!=='warmup').at(-1))?.weight??0,reps:m[2],done:false}))};})};store.data.lifts.push(l);if(!save()){store.data.lifts=store.data.lifts.filter(x=>x.id!==l.id);return;}}resetBoard(l);state.activeLift=l.id;state.openExercise=null;state.page='lift';if(hasBlocks(l)&&completedSets(l).length&&!l.finished)showRound();else render();}
 function exportJSON(value,filename='training-log-'+today()+'.json'){const blob=new Blob([typeof value==='string'?value:JSON.stringify(value,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);}
 function modal(title,body,onAction){document.getElementById('dialog')?.remove();const d=document.createElement('dialog');d.id='dialog';d.className='modal';d.innerHTML=`<div class="modal-head"><h2>${esc(title)}</h2>${btn(icon('close'),'modal-close','icon-button','aria-label="Close dialog"')}</div>${body}`;document.body.append(d);dialogAction=onAction;d.addEventListener('close',()=>{if(!document.querySelector('dialog[open]'))dialogAction=null;d.remove();});d.addEventListener('click',async e=>{const b=e.target.closest('[data-action]');if(!b)return;if(b.dataset.action==='modal-close')d.close();else try{await dialogAction?.(b,d);}catch(err){toast(err.message);}});d.showModal();}
 function guide(name){const e=store.data.customExercises.find(x=>x.name===name)||profile(name);modal(name,`${picture(name)}<div class="compact-summary"><span class="pill orange">${esc(e.pattern.replaceAll('-',' '))}</span><span class="pill blue">${esc(e.equipment)}</span></div><ol class="guide-steps">${instructions(name,e.steps).map((s,i)=>`<li><span>${i+1}</span>${esc(s)}</li>`).join('')}</ol><p class="note">Use a comfortable range and manageable load. This guide is available offline.</p>${btn('Got it','modal-close','button primary full')}`);}
@@ -67,11 +67,22 @@ function review(date,span=1){
 }
 function resetBoard(l){
  state.fullEditor=false;state.blockKey=null;state.roundIndex=null;
+ if(hasBlocks(l)){
+  const {list}=current(l,state);
+  const group=list.find(b=>b.key===l.cursor?.key);
+  if(group?.rounds[l.cursor?.round]?.some(pending)){state.blockKey=group.key;state.roundIndex=l.cursor.round;}
+ }
  if(hasBlocks(l)&&!timer.until){timer.set(current(l,state).g.rest);state.clockTitle='Rest';}
 }
 function showRound(){
  render({keepScroll:true});
  document.querySelector('.block-board')?.scrollIntoView({block:'start'});
+}
+function rememberRound(l){
+ if(l.finished)return;
+ const {g,r}=current(l,state);
+ l.cursor={key:g.key,round:r};
+ l.updated=stamp();save();
 }
 function advance(l,el,checked){
  const {list,g,r}=current(l,state),round=g.rounds[r];
@@ -86,6 +97,7 @@ function advance(l,el,checked){
   state.clockTitle='Rest';timer.set(g.rest);
   if(checked&&(g.between||!open)&&list.some(b=>b.rounds.some(a=>a.some(pending))))timer.toggle();
  }
+ rememberRound(l);
  if(!open&&checked)showRound();else{
   render({keepScroll:true});
   if(checked)document.querySelector('.movement.focus')?.scrollIntoView({block:'nearest'});
@@ -106,7 +118,7 @@ const actions={
  });
  const d=document.getElementById('dialog');preview(d,base);d.addEventListener('change',()=>preview(d,base));
  },
- 'block-go':b=>{state.blockKey=b.dataset.key;state.roundIndex=b.dataset.round===undefined?null:+b.dataset.round;if(!timer.until){timer.set(current(activeLog(),state).g.rest);state.clockTitle='Rest';}showRound();},
+ 'block-go':b=>{state.blockKey=b.dataset.key;state.roundIndex=b.dataset.round===undefined?null:+b.dataset.round;rememberRound(activeLog());if(!timer.until){timer.set(current(activeLog(),state).g.rest);state.clockTitle='Rest';}showRound();},
  'all-sets':()=>{state.fullEditor=!state.fullEditor;state.blockKey=null;state.roundIndex=null;render();},
  'work-clock':b=>{const e=activeLog().exercises[+b.dataset.e],s=e.sets[+b.dataset.s];state.clockTitle=e.name;timer.set(Math.round(s.reps));timer.toggle();tickTimer();document.querySelector('.round-clock').scrollIntoView({block:'nearest'});},
  'wrap-up':()=>{const l=activeLog();if(!completedSets(l).length)return toast('Log a movement first.');modal('Finish early?',summary(l).map(b=>`<p>Block ${b.block} · ${b.completed}/${b.rounds} rounds · ${b.partial} partial</p>`).join('')+'<p class="note">Only checked work counts. You can edit the saved workout in History.</p>'+btn('Save completed work','confirm-early','button primary full')+btn('Keep training','modal-close','button text full'),(b,d)=>{if(b.dataset.action==='confirm-early'){d.close();actions['finish-lift']();}});},

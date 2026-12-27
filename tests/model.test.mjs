@@ -75,7 +75,7 @@ test('hybrid block keeps calendar exceptions, interval structure and moved runs'
  moveSession(d,p,'2027-01-14');
  assert.equal(scheduleAt(d,'run','2027-01-13').length,0);
  assert.equal(scheduleAt(d,'run','2027-01-14')[0].id,p.id);
- assert.equal(scheduleAt(d,'lift','2027-02-01')[0].info.moves[0][0],'Dumbbell bench press');
+ assert.deepEqual(scheduleAt(d,'lift','2027-02-01')[0].info.moves.slice(0,2).map(m=>m[0]),['Neutral-grip pull-up','Dumbbell bench press']);
 });
 test('round tracking handles a solo fourth pull-up set and partial circuits',async()=>{
  const {blocks,summary,current}=await import('../modules/blocks.mjs');
@@ -99,4 +99,24 @@ test('adjusted volume, equipment, week four and clock boundaries',async()=>{
  assert.equal(intervalAt(steps,599).remaining,1);
  assert.equal(intervalAt(steps,600).remaining,60);
  assert.equal(intervalAt(steps,1800),null);
+});
+test('round references preserve gaps, ignore warmups, and avoid cross-unit suggestions',async()=>{
+ const {priorRound}=await import('../modules/coach.mjs');
+ const e={unit:'reps',sets:[{kind:'warmup',done:true,weight:15},{weight:50,done:true},{weight:45,done:false},{weight:40,done:true}]};
+ assert.equal(priorRound(e,0,'reps').weight,50);
+ assert.equal(priorRound(e,1,'reps'),null);
+ assert.equal(priorRound(e,2,'reps').weight,40);
+ assert.equal(priorRound(e,3,'reps'),null);
+ assert.equal(priorRound(e,0,'sec'),null);
+});
+test('grip guidance applies to pulling, and a partial session cannot trigger a load increase',async()=>{
+ const {guidance}=await import('../modules/coach.mjs');
+ const data=fresh();
+ const exercises=['Pull-up','Dumbbell bench press'].map((name,i)=>({name,exerciseId:'e'+i,unit:'reps',target:3,sets:[5,5,3,5].map(reps=>({done:true,reps,weight:i*20}))}));
+ data.lifts.push({date:'2026-12-23',effort:'7',finished:true,limiter:'Grip',exercises});
+ const c={data,selected:'2026-12-27'};
+ assert.match(guidance(c,exercises[0]),/Grip limited/);
+ assert.doesNotMatch(guidance(c,exercises[1]),/Grip/);
+ exercises[1].sets[2].done=false;
+ assert.doesNotMatch(guidance(c,exercises[1]),/increase/);
 });

@@ -113,3 +113,17 @@ test('adjust preview, start a Quick session, save effort and restore after reloa
  assert.ok(log.exercises.every(e=>e.sets.length===1));
  await noErrors(errors);await context.close();
 });
+test('resume on the selected block and round after leaving mid-circuit',async()=>{
+ const {page,context,errors}=await newPage(390,null,base,false,'2026-12-27T10:00:00-05:00');
+ await page.locator('[data-action="lift"]').first().click();
+ await page.locator('[data-key="B"]').first().click();
+ await page.locator('[data-key="B"][data-round="1"]').click();
+ await page.locator('.movement.focus input[type=checkbox]').click();
+ await page.reload();
+ const resume=page.locator('[data-action="lift"]').first();
+ assert.match(await resume.innerText(),/Block B · Round 2/);
+ await resume.click();
+ assert.match(await page.locator('.movement.focus header').innerText(),/Half-kneeling/);
+ assert.equal(await page.locator('.movement.logged').count(),1);
+ await noErrors(errors);await context.close();
+});

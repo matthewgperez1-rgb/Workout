@@ -38,20 +38,33 @@ export function score(data,date){
  const sessions=Array.from({length:7},(_,i)=>scheduleAt(data,'lift',plus(from,i))).flat();
  const total=pulls.reduce((a,b)=>a+b,0);
  const runs=data.runs.filter(x=>x.date>=from&&x.date<=to);
- const planks=lifts.flatMap(l=>l.exercises).filter(e=>e.name==='Front plank'&&e.unit==='sec').flatMap(e=>e.sets.filter(s=>s.done).map(s=>+s.reps));
- return `<section class="score"><div><strong>${lifts.length}/${sessions.length}</strong><small>Lift days</small></div><div><strong>${total}</strong><small>Pull-ups</small></div><div><strong>${Math.max(0,...planks)}s</strong><small>Best plank</small></div><div><strong>${runs.length}</strong><small>Runs</small></div></section>`;
+ const planks=lifts.flatMap(l=>l.exercises).filter(e=>e.name==='Front plank'&&e.unit==='sec').flatMap(e=>e.sets.filter(s=>s.done&&s.kind!=='warmup').map(s=>+s.reps));
+ return `<section class="score"><div><strong>${lifts.length}/${sessions.length}</strong><small>Lifts</small></div><div><strong>${total}</strong><small>Pull-ups</small></div><div><strong>${Math.max(0,...planks)}s</strong><small>Best plank</small></div><div><strong>${runs.length}</strong><small>Runs</small></div></section>`;
+}
+// Preserve round positions, including gaps in unfinished workouts.
+export function priorRound(previous,index,unit){
+ if(!previous||previous.unit&&previous.unit!==unit)return null;
+ const round=previous.sets.filter(s=>s.kind!=='warmup')[index];
+ return round?.done?round:null;
 }
 export function guidance(c,e){
  const p=priorExercise(c.data,e.exerciseId||profile(e.name).id,e.name,c.selected);
  if(!p)return '';
  const last=c.data.lifts.find(l=>l.exercises.includes(p.exercise));
  const work=p.exercise.sets.filter(s=>s.kind!=='warmup');
- const all=work.length>=e.sets.length&&work.every(s=>s.done&&s.reps>=e.target);
- const effort=Number(last?.effort);
+ const all=work.length>=e.sets.length&&work.every(s=>s.done&&s.reps>=Math.max(e.target,p.exercise.target||0));
+ const effort=Number(last?.effort),pull=/^(neutral-grip )?pull-up$/i.test(e.name)&&e.loadBasis!=='assistance';
  if(last?.limiter==='Discomfort')return 'Skip painful movements. Use a comfortable alternative.';
- if(!all||effort>=9||last?.limiter==='Grip')return 'Repeat at a manageable load. Keep two clean reps in reserve.';
- if(!effort||effort>7)return 'Repeat your last clean effort before increasing difficulty.';
- if(/^(Neutral-grip )?Pull-up$/i.test(e.name))return 'If fresh, add one strict rep to just one round.';
- if(e.unit==='reps'&&work.every(s=>s.weight>0)&&phase(c.selected)!=='Reduced volume')return 'Last targets met at moderate effort. Try the smallest load increase if form stays steady.';
+ if(last?.limiter==='Grip'&&/pull-up|carry|row|deadlift/i.test(e.name))
+  return pull?'Grip limited your last session. Keep two reps in reserve. Take the full rest before the next set.':'Grip limited your last session. Keep this easy enough to maintain a secure hold.';
+ if(phase(c.selected)==='Reduced volume')return 'Reduced week. Keep it comfortable and leave reps in reserve.';
+ if(pull){
+  const reps=work.map(s=>s.done?s.reps:'–').join(' / ');
+  const target=all&&effort>0&&effort<=7&&last?.limiter==='None'?'If fresh, add one clean rep to one round.':'Keep two clean reps in reserve.';
+  return 'Last working sets · '+reps+'. '+target;
+ }
+ if(e.unit!=='reps'||e.loadBasis==='assistance'||!work.some(s=>s.weight>0))return '';
+ if(!all||effort>=9)return 'Keep the load manageable and finish each set with clean form.';
+ if(effort>0&&effort<=7&&work.every(s=>s.weight>0)&&(!last?.limiter||['Grip','None'].includes(last.limiter)))return 'Last targets met at moderate effort. Try the smallest increase only if form stays steady.';
  return '';
 }

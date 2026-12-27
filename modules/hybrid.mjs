@@ -32,7 +32,13 @@ export function hybrid(d){
  block('C',3,45,bike(40),[incline[0],12],['Lateral box step-over',16,'Total · low box'],plank);break;
  case 'push':
  name='Upper A · Push + pull-ups';coach='Alternate A with 75–90 s rest between exercises. Rest 60 s after B and 45 s after C.'+(light?' Reduce working weights by 10–15%.':'');
- block('A',3,90,bench,row);block('B',n,60,press,['Neutral-grip pull-up',3,pull[2]],pallof);block('C',n,45,bike(35),incline,plank);break;
+ if(d>='2027-02-01'){
+  block('A',3,90,['Neutral-grip pull-up',3,pull[2],n],bench);
+  block('B',n,60,row,press,pallof);
+ }else{
+  block('A',3,90,bench,row);block('B',n,60,press,['Neutral-grip pull-up',3,pull[2]],pallof);
+ }
+ block('C',n,45,bike(35),incline,plank);break;
  case 'pull':
  name='Upper B · Pull + grip';coach='Rest 90 s between A exercises. Finish the extra pull-up set alone. Rest 60 s after B and 45 s after C. Skip carries if grip or back feels strained.';
  block('A',n,90,['Pull-up',3,light?'3–4 crisp reps':pull[2],n+1],['Incline dumbbell press',8,'8–10 reps · 40–50 lb each']);
