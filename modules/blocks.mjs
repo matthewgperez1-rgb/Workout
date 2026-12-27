@@ -1,3 +1,4 @@
+import {guidance} from './coach.mjs';
 import {esc,btn,icon} from './ui.mjs';
 import {measurementFor,unitLabel} from './exercises.mjs';
 import {loadText,repText,loggingMode} from './training.mjs';
@@ -43,12 +44,13 @@ function line(x,c,l,active){
  const previous=e.sets[j-1]?.done?e.sets[j-1]:null;
  const last=priorExercise(c.data,e.exerciseId,e.name,l.date)?.exercise.sets.filter(t=>t.done&&t.kind!=='warmup').at(-1);
  const ref=previous||last;
+ const cue=active&&j===0?guidance(c,e):'';
  const input=(field,title)=>`<label>${esc(title)}<input type="number" min="0" max="10000" step="${field==='reps'&&u==='reps'?1:0.5}" inputmode="decimal" value="${esc(s[field]??0)}" ${attrs} data-field="${field}" aria-label="${label} round ${j+1} ${esc(title)}"></label>`;
  return `<article class="movement ${active?'focus':''} ${s.done?'logged':''}">
  <header><b>${esc(e.category)} · ${label}</b>${btn('Guide','guide','guide-link',`data-name="${label}" aria-label="Guide for ${label}"`)}</header>
  <small>Target ${esc(e.target)} ${unitLabel(u)}${e.tip?' · '+esc(e.tip):''}</small>
  ${ref?`<small>${previous?'Previous round':'Last session'} · ${ref.weight?esc(ref.weight)+' '+esc(loadText(e))+' × ':''}${esc(ref.reps)} ${unitLabel(u)}</small>`:''}
- <div class="set-row round-entry">${u==='sec'?btn('▶ Time','work-clock','work-clock',attrs):input('weight',loadText(e))}${input('reps',u==='reps'?repText(e):unitLabel(u))}
+ ${cue?`<small class="cue">${esc(cue)}</small>`:''}<div class="set-row round-entry">${u==='sec'?btn('▶ Time','work-clock','work-clock',attrs):input('weight',loadText(e))}${input('reps',u==='reps'?repText(e):unitLabel(u))}
  <label class="tick">Done<input type="checkbox" data-field="done" ${attrs} ${s.done?'checked':''} aria-label="Complete ${label} round ${j+1}"></label></div>
  ${['skipped','unrecorded'].includes(e.status)?'<small>'+esc(e.status)+'</small>':''}
  </article>`;

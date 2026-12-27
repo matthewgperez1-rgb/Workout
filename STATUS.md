@@ -1,4 +1,5 @@
 # Training Log: repository state
+See [Apex 5.0](sessions/2026-12-26-apex.md) for self-directed sessions.
 See [4.1 round workflow](sessions/2026-12-26-blocks.md) for the latest changes.
  
 **2026-12-26 update** · Work resumed at user request. See [4.0 session](sessions/2026-12-26-hybrid.md) for scope and local checks. The December 7 baseline below is historical.

@@ -1,7 +1,8 @@
 import {weekday} from './dates.mjs';
 export const start='2026-12-27';
 const special={'2026-12-27':'return','2026-12-29':'pull','2026-12-30':'strength','2027-01-01':'circuit','2027-01-05':'push','2027-01-06':'strength','2027-01-07':'pull','2027-01-08':'athletic'};
-export const phase=d=>d<'2027-01-05'?'Transition':d<'2027-01-25'?'Foundation':d<'2027-02-01'?'Reduced volume':'Maintenance';
+export const cycle=d=>Math.floor((Date.parse(d)-Date.parse('2027-02-01'))/604800000)%4;
+export const phase=d=>d<'2027-01-05'?'Transition':d<'2027-01-25'?'Foundation':d<'2027-02-01'?'Reduced volume':['Base · Week 1','Build · Week 2','Consolidate · Week 3','Reduced volume'][cycle(d)];
 export function hybrid(d){
  const k=d<'2027-01-11'?special[d]:['','push','strength','stability','pull','athletic',''][weekday(d)];
  if(!k)return {moves:[],kind:'rest',name:'Recovery'};
@@ -60,7 +61,7 @@ export function hybrid(d){
 }
 const durations={"2026-12-29":20,"2027-01-02":25,"2027-01-05":20,"2027-01-07":20,"2027-01-09":25,"2027-01-11":25,"2027-01-13":30,"2027-01-16":30,"2027-01-18":25,"2027-01-20":33,"2027-01-21":15,"2027-01-23":32,"2027-01-25":20,"2027-01-27":25,"2027-01-30":25};
 export function runAt(d){
- const minutes=d<'2027-02-01'?durations[d]:[0,20,0,20,0,0,25][weekday(d)];
+ const minutes=d<'2027-02-01'?durations[d]:[[0,20,0,20,0,0,25],[0,25,0,20,0,0,30],[0,25,0,25,0,0,32],[0,20,0,15,0,0,25]][cycle(d)][weekday(d)];
  if(!minutes)return null;
  const fast=['2027-01-13','2027-01-20'].includes(d);
  const title=fast?'Controlled fartlek':weekday(d)===6?'Easy endurance run / walk':'Easy aerobic run';

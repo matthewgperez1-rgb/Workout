@@ -74,7 +74,7 @@ test('blocks progress by round, time conditioning and preserve partial work',asy
  assert.equal(await at('.today-scheduled-lift .station').count(),3);
  await at('[data-action="lift"]').first().click();
  assert.equal(await at('.movement').count(),2);
- const next=async()=>at('.movement.focus input[type=checkbox]').check();
+ const next=async()=>at('.movement.focus input[type=checkbox]').click();
  for(let i=0;i<6;i++)await next();
  assert.equal(await at('.movement').count(),3);
  await at('[data-block-note]').fill('grip fatigue');
@@ -94,5 +94,22 @@ test('blocks progress by round, time conditioning and preserve partial work',asy
  assert.equal(log.finished,true);
  assert.equal(log.blockNotes.B,'grip fatigue');
  assert.equal(log.exercises.flatMap(e=>e.sets).filter(s=>s.done).length,7);
+ await noErrors(errors);await context.close();
+});
+test('adjust preview, start a Quick session, save effort and restore after reload',async()=>{
+ const {page,context,errors}=await newPage(360,null,base,false,'2026-12-27T10:00:00-05:00');
+ const pick=s=>page.locator(s);
+ await pick('[data-action=adjust]').click();
+ await pick('#volume').selectOption('Quick');
+ await pick('#equipment').selectOption('Dumbbells + bench');
+ await pick('[data-action=apply]').click();
+ await pick('[data-action=lift]').first().click();
+ assert.match(await pick('.round-panel h2').innerText(),/Block A/);
+ await pick('#limiter').selectOption('Grip');
+ await pick('#effort').selectOption('7');
+ await page.reload();
+ const log=(await storage(page)).lifts[0];
+ assert.equal(log.effort,'7');assert.equal(log.limiter,'Grip');
+ assert.ok(log.exercises.every(e=>e.sets.length===1));
  await noErrors(errors);await context.close();
 });

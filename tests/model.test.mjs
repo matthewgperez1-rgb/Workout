@@ -87,3 +87,16 @@ test('round tracking handles a solo fourth pull-up set and partial circuits',asy
  assert.equal(current(l,{}).g.key,'B');assert.equal(summary(l)[1].partial,1);
  assert.equal(summary(l)[1].completed,0);
 });
+test('adjusted volume, equipment, week four and clock boundaries',async()=>{
+ const {adapt}=await import('../modules/coach.mjs');
+ const {hybrid,runAt}=await import('../modules/hybrid.mjs');
+ const {intervalAt}=await import('../modules/pacer.mjs');
+ const a=hybrid('2026-12-27'),b=adapt(a,'Quick','Dumbbells + bench');
+ assert.ok(b.moves.every(m=>m[1]===1));assert.equal(a.moves[0][1],3);
+ assert.equal(b.moves[0][0],'One-arm dumbbell row');
+ assert.equal(hybrid('2027-02-23').moves[0][1],2);
+ const steps=runAt('2027-01-13').steps;
+ assert.equal(intervalAt(steps,599).remaining,1);
+ assert.equal(intervalAt(steps,600).remaining,60);
+ assert.equal(intervalAt(steps,1800),null);
+});

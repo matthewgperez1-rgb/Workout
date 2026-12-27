@@ -1,3 +1,6 @@
+import {pace as pacerTick} from './modules/pacer.mjs';
+import {designer,preview} from './modules/coach.mjs';
+import {hybrid} from './modules/hybrid.mjs';
 import {current,hasBlocks,pending,summary} from './modules/blocks.mjs';
 import {picture,instructions,report} from './modules/field.mjs';
 import {partsFromInputs,hasRecordedParts,validateRunTotals,timeText} from './modules/run-logging.mjs';
@@ -22,7 +25,7 @@ function savedStatus(){const el=document.querySelector('#save-state');if(el){el.
 function toast(message){document.getElementById('toast')?.remove();const el=document.createElement('div');el.id='toast';el.className='toast';el.setAttribute('role','status');el.textContent=message;document.body.append(el);clearTimeout(toastJob);toastJob=setTimeout(()=>el.remove(),4500);}
 function save(){const ok=store.save();savedStatus();if(!ok)toast(store.error||'Records could not be saved. Export a backup.');return ok;}
 function clock(){const e=document.querySelector('#clock');if(e)e.textContent=new Intl.DateTimeFormat('en-US',{...(zone==='Device local'?{}:{timeZone:zone}),hour:'numeric',minute:'2-digit'}).format(new Date());}
-function render({keepScroll=false}={}){const y=scrollY,navPage=['lift','run','cardio','session','routine','exercise'].includes(state.page)?({session:'plan',routine:'library',exercise:'library',lift:'today',run:'today',cardio:'today'})[state.page]:state.page;const nav=[['today','Today'],['plan','Plan'],['history','History'],['progress','Progress'],['library','Library']];app.innerHTML=`<div class="shell"><header class="top"><div class="brand"><img src="./icon.svg" width="30" height="30" alt="Training Log"><div><span>TRAINING LOG</span><span class="save-state" id="save-state"></span></div></div><div class="top-tools"><span id="clock" class="quiet"></span>${btn(icon('settings'),'nav','icon-button','data-page="settings" aria-label="Settings"')}</div></header><main id="main" class="main" tabindex="-1">${store.error?`<div class="save-banner" role="alert">${esc(store.error)} ${btn('Export records','export','button text compact')}</div>`:''}${views[state.page]?.(context())||views.today(context())}</main><nav class="bottom" aria-label="Main navigation">${nav.map(([id,label])=>`<button data-action="nav" data-page="${id}" class="${navPage===id?'active':''}" ${navPage===id?'aria-current="page"':''}>${icon(id)}<span>${label}</span></button>`).join('')}</nav></div>`;savedStatus();clock();if(state.page==='lift'&&app.querySelector('.block-board'))tickTimer();if(state.page==='run')restoreRunDraft();if(keepScroll)scrollTo(0,y);else scrollTo(0,0);}
+function render({keepScroll=false}={}){const y=scrollY,navPage=['lift','run','cardio','session','routine','exercise'].includes(state.page)?({session:'plan',routine:'library',exercise:'library',lift:'today',run:'today',cardio:'today'})[state.page]:state.page;const nav=[['today','Today'],['plan','Plan'],['history','History'],['progress','Progress'],['library','Library']];app.innerHTML=`<div class="shell"><header class="top"><div class="brand"><span class="mark" aria-hidden="true">///</span><div><span>APEX &nbsp; / &nbsp; TRAINING LOG</span><span class="save-state" id="save-state"></span></div></div><div class="top-tools"><span id="clock" class="quiet"></span>${btn(icon('settings'),'nav','icon-button','data-page="settings" aria-label="Settings"')}</div></header><main id="main" class="main" tabindex="-1">${store.error?`<div class="save-banner" role="alert">${esc(store.error)} ${btn('Export records','export','button text compact')}</div>`:''}${views[state.page]?.(context())||views.today(context())}</main><nav class="bottom" aria-label="Main navigation">${nav.map(([id,label])=>`<button data-action="nav" data-page="${id}" class="${navPage===id?'active':''}" ${navPage===id?'aria-current="page"':''}>${icon(id)}<span>${label}</span></button>`).join('')}</nav></div>`;savedStatus();clock();if(state.page==='lift'&&app.querySelector('.block-board'))tickTimer();if(state.page==='run'){restoreRunDraft();pacerTick();}if(keepScroll)scrollTo(0,y);else scrollTo(0,0);}
 function go(page){state.page=page;if(page!=='library'&&page!=='exercise')state.libraryMode=null;if(page==='today')state.session=null;render();}
 function protectEdit(kind,r,reason){const k=kind+':'+r.id;if(editProtected.has(k))return true;if(!store.audit(kind,r,reason)){toast(store.error);return false;}editProtected.add(k);r.revisedAt=stamp();return true;}
 function activeLog(){return store.data.lifts.find(l=>l.id===state.activeLift);}
@@ -89,6 +92,20 @@ function advance(l,el,checked){
  }
 }
 const actions={
+ 'pace-toggle':()=>pacerTick('toggle'),'pace-reset':()=>{if(confirm('Reset this running clock? Your logged results stay saved.'))pacerTick('reset');},
+ athlete:()=>profileDialog(),
+ adjust:b=>{
+ const {source,date}=b.dataset,p=findPlan('lift',date,source);
+ if(!p||logFor(store.data,p))return toast('Edit your active session from the round screen.');
+ const base=hybrid(source);
+ modal('Adjust session',designer(base),(button,d)=>{
+  if(button.dataset.action!=='apply')return;
+  const chosen=preview(d,base);
+  store.data.overrides[source]=chosen;
+  if(save()){d.close();render();toast('Session updated on this device.');}
+ });
+ const d=document.getElementById('dialog');preview(d,base);d.addEventListener('change',()=>preview(d,base));
+ },
  'block-go':b=>{state.blockKey=b.dataset.key;state.roundIndex=b.dataset.round===undefined?null:+b.dataset.round;if(!timer.until){timer.set(current(activeLog(),state).g.rest);state.clockTitle='Rest';}showRound();},
  'all-sets':()=>{state.fullEditor=!state.fullEditor;state.blockKey=null;state.roundIndex=null;render();},
  'work-clock':b=>{const e=activeLog().exercises[+b.dataset.e],s=e.sets[+b.dataset.s];state.clockTitle=e.name;timer.set(Math.round(s.reps));timer.toggle();tickTimer();document.querySelector('.round-clock').scrollIntoView({block:'nearest'});},
@@ -121,6 +138,7 @@ app.addEventListener('input',e=>{const el=e.target;if(el.matches('[data-field]')
 });
 app.addEventListener('change',e=>{const el=e.target;if(el.matches('[data-field="done"]')){const l=activeLog(),exercise=l.exercises[+el.dataset.e],s=exercise.sets[+el.dataset.s];if(l.finished&&!protectEdit('lift',l,'Correct completed lift')){el.checked=s.done;return;}if(el.checked&&!(s.reps>0)){el.checked=false;toast('Record reps, time, or distance before completing the set.');return;}const row=el.closest('.set-row');if(el.checked&&[...row.querySelectorAll('input[type=number]')].some(x=>!x.reportValidity())){el.checked=false;return;}s.done=el.checked;s.completedAt=el.checked?stamp():null;l.updated=stamp();if(save()){if(row.closest('.block-board'))return advance(l,el,s.done);row.classList.toggle('done',s.done);updateCounts();if(s.done&&!l.finished){if(loggingMode(l)==='live'){const next=supersetNext(l,+el.dataset.e,+el.dataset.s);if(next!==null){if(l.exercises[+el.dataset.e].rest===90){timer.set(90);timer.toggle();}else timer.reset();state.openExercise=next;render({keepScroll:true});toast('Next: '+l.exercises[next].name);}else {timer.set(l.exercises[+el.dataset.e].rest||timer.preset);timer.toggle();tickTimer();}}}}}
  else if(el.matches('[data-set-kind]')){const l=activeLog();if(!store.audit('lift',l,'Change set type'))return toast(store.error);l.exercises[+el.dataset.e].sets[+el.dataset.s].kind=el.value;l.updated=stamp();save();}
+ else if(['effort','limiter'].includes(el.id)){const l=activeLog();if(l.finished&&!protectEdit('lift',l,'Change effort'))return;l[el.id]=el.value;l.updated=stamp();save();}
  else if(el.id==='log-mode'){const l=activeLog();if(!store.audit('lift',l,'Change logging mode'))return toast(store.error);l.logMode=el.value==='Retrospective'?'backfill':'live';l.updated=stamp();timer.reset();save();render({keepScroll:true});}
  else if(el.matches('[data-stage]')){const l=activeLog();if(l.finished&&!protectEdit('lift',l,'Correct completed lift'))return;l.stages??={warmup:[],cooldown:[]};const a=l.stages[el.dataset.stage]||[];l.stages[el.dataset.stage]=el.checked?[...new Set([...a,+el.dataset.index])]:a.filter(n=>n!==+el.dataset.index);l.updated=stamp();save();}
  else if(el.matches('[data-mstep]')){const m=mobility[state.activeMobility];let r=store.data.mobility.find(x=>x.date===state.selected&&x.program===m.name);if(!r){r={id:uid(),date:state.selected,program:m.name,checks:[],completed:false};store.data.mobility.push(r);}r.checks=el.checked?[...new Set([...r.checks,+el.dataset.mstep])]:r.checks.filter(i=>i!==+el.dataset.mstep);r.completed=r.checks.length===m.moves.length;r.updated=stamp();save();}
@@ -137,7 +155,7 @@ backup.listen=savedStatus;
 window.addEventListener('online',()=>{savedStatus();if(backup.token&&backup.auto)backup.sync();});window.addEventListener('offline',savedStatus);
 window.addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){try{const merge=mergeData(store.data,JSON.parse(e.newValue));store.data=merge.data;store.lastRaw=e.newValue;if(state.page!=='lift'&&state.page!=='run')render();else toast('Records changed in another tab; both versions are retained.');}catch{toast('Another tab contains invalid records; your current records remain.');}}});
 window.addEventListener('pageshow',()=>tickTimer());document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')tickTimer();});
-setInterval(()=>{tickTimer();clock();const date=today();if(date!==lastToday){if(state.selected===lastToday&&['today','plan'].includes(state.page)){state.selected=date;render();}lastToday=date;}},1000);
+setInterval(()=>{if(state.page==='run')pacerTick();tickTimer();clock();const date=today();if(date!==lastToday){if(state.selected===lastToday&&['today','plan'].includes(state.page)){state.selected=date;render();}lastToday=date;}},1000);
 render();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').then(async r=>{swRegistration=r;state.offlineReady=!!r.active;if(r.waiting){state.updateReady=true;savedStatus();}r.addEventListener('updatefound',()=>{r.installing?.addEventListener('statechange',()=>{if(r.waiting&&navigator.serviceWorker.controller){state.updateReady=true;toast('App update ready. Apply it in Settings after finishing your session.');}});});await navigator.serviceWorker.ready;state.offlineReady=true;}).catch(()=>toast('Offline installation is unavailable in this browser.'));let reloading=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!reloading){reloading=true;location.reload();}});}
 
