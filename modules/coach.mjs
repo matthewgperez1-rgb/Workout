@@ -32,6 +32,9 @@ export function adapt(info,time,equipment){
   const count=time==='Quick'?1:time==='Short'?Math.min(2,sets):sets;
   return [sub||ex,count,sub&&/row/.test(sub)?8:swap?.[1]??target,0,sub?(/bridge|row|Dead bug|leg raise|Bird dog|lunge|split squat/.test(sub)?'Each side · ':'')+'Replaces '+name:swap?.[2]||tip,tag,group,rest,swap?.[3]||unit];
  });
+ const swaps=moves.some((m,i)=>m[0]!==info.moves[i][0]);
+ const label=swaps?moves[0][0]+' + '+(moves.find(m=>m[5]?.startsWith('B'))?.[0]||'conditioning'):info.name;
+ if(swaps)return {...info,moves,name:label,gym:equipment,coach:(time==='Quick'?'One pass per block · ':time==='Short'?'Two rounds max · ':'')+'Controlled reps · Stop before form fades'};
  return {...info,moves,gym:equipment,coach:(time==='Full'?'':time==='Quick'?'One pass per block. ':'Up to two rounds per block. ')+info.coach.replace(/Three smooth rounds/,'Smooth rounds').replace(/Finish the extra pull-up set alone\. /,time==='Full'&&!limited?'Finish the extra pull-up set alone. ':'')};
 }
 export function designer(base){

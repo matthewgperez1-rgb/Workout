@@ -150,3 +150,14 @@ test('January coverage, recovery, varied sessions and timed steps',async()=>{
  }
  assert.equal(lifts.size,23);assert.equal(runs.size,15);
 });
+test('deload is easy, commercial gym substitutions keep logging units',async()=>{
+ const {adapt}=await import('../modules/coach.mjs');
+ const {hybrid}=await import('../modules/hybrid.mjs');
+ const {warningsAt,runKind}=await import('../modules/schedule.mjs');
+ assert.equal(runKind(['Deload · easy turnover']),'easy');
+ assert.deepEqual(warningsAt(fresh(),'2027-01-25'),[]);
+ const gym=adapt(hybrid('2027-01-06'),'Short','Planet Fitness');
+ assert.ok(gym.moves.every(m=>m[1]<=2));
+ const row=gym.moves.find(m=>m[0]==='Rowing ergometer');
+ assert.equal(row[8],'sec');assert.equal(row[2],30);
+});

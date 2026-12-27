@@ -179,3 +179,6 @@ html{scroll-padding-block:calc(72px + env(safe-area-inset-top,0px)) calc(var(--n
  .session-preview>.actions>:only-child{grid-column:1/-1}
 }
 @media(max-width:390px){.round-clock{display:grid;grid-template-columns:1fr auto auto;gap:6px 10px}.round-clock span{grid-column:1/-1}.round-clock .button{padding:6px 10px}}
+.run-prep{border-top:1px solid var(--line);padding-top:16px;margin-top:18px}
+.run-prep summary{cursor:pointer;color:var(--lime);font-weight:600}
+.run-prep .button{font-size:13px;white-space:normal;margin:6px 0;padding:12px}
