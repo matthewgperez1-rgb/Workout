@@ -54,17 +54,17 @@ export function guidance(c,e){
  const work=p.exercise.sets.filter(s=>s.kind!=='warmup');
  const all=work.length>=e.sets.length&&work.every(s=>s.done&&s.reps>=Math.max(e.target,p.exercise.target||0));
  const effort=Number(last?.effort),pull=/^(neutral-grip )?pull-up$/i.test(e.name)&&e.loadBasis!=='assistance';
- if(last?.limiter==='Discomfort')return 'Skip painful movements. Use a comfortable alternative.';
+ if(last?.limiter==='Discomfort')return 'Discomfort · Pain-free alternatives only';
  if(last?.limiter==='Grip'&&/pull-up|carry|row|deadlift/i.test(e.name))
-  return pull?'Grip limited your last session. Keep two reps in reserve. Take the full rest before the next set.':'Grip limited your last session. Keep this easy enough to maintain a secure hold.';
- if(phase(c.selected)==='Reduced volume')return 'Reduced week. Keep it comfortable and leave reps in reserve.';
+  return pull?'Grip limited · 2 reps in reserve · Full rest':'Grip limited · Secure hold first';
+ if(phase(c.selected)==='Reduced volume')return 'Reduced week · Easy sets · Reps in reserve';
  if(pull){
   const reps=work.map(s=>s.done?s.reps:'–').join(' / ');
-  const target=all&&effort>0&&effort<=7&&last?.limiter==='None'?'If fresh, add one clean rep to one round.':'Keep two clean reps in reserve.';
-  return 'Last working sets · '+reps+'. '+target;
+  const target=all&&effort>0&&effort<=7&&last?.limiter==='None'?'If fresh · +1 clean rep in one round':'2 clean reps in reserve';
+  return 'Last working sets · '+reps+' · '+target;
  }
  if(e.unit!=='reps'||e.loadBasis==='assistance'||!work.some(s=>s.weight>0))return '';
- if(!all||effort>=9)return 'Keep the load manageable and finish each set with clean form.';
- if(effort>0&&effort<=7&&work.every(s=>s.weight>0)&&(!last?.limiter||['Grip','None'].includes(last.limiter)))return 'Last targets met at moderate effort. Try the smallest increase only if form stays steady.';
+ if(!all||effort>=9)return 'Controlled load · Clean reps';
+ if(effort>0&&effort<=7&&work.every(s=>s.weight>0)&&(!last?.limiter||['Grip','None'].includes(last.limiter)))return 'Targets met · Smallest increase if form holds';
  return '';
 }

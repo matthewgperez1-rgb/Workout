@@ -157,14 +157,14 @@ function daily(date){
 function aiReview(date){
  modal('AI review',`<p class="note">${date} · Lifts, runs & notes</p>
  <label><input type="checkbox" id="include-health"> Include readings · last 7 days</label>
- <textarea class="review-text" readonly rows="8" aria-label="AI review preview">${esc(prompt(store.data,date,false))}</textarea>
+ <details class="review-preview"><summary>Preview</summary><textarea class="review-text" readonly rows="8" aria-label="AI review preview">${esc(prompt(store.data,date,false))}</textarea></details>
  ${btn('Copy review','copy','button primary full')}
  <div id="shortcut" role="status"></div>
  <details><summary>iPhone setup</summary><ol><li>Shortcuts → New → APEX Review</li><li>Use Model → On-Device → insert Shortcut Input as the prompt</li><li>Show Result → model response</li></ol><p>Copy review → Run shortcut</p></details>`,async(b,d)=>{
  const area=d.querySelector('textarea'),out=d.querySelector('#shortcut'),value=area.value;
  try{await navigator.clipboard.writeText(value);
  if(value===area.value)out.innerHTML='<a class="button secondary full" href="shortcuts://run-shortcut?name=APEX%20Review&input=clipboard">Run shortcut ↗</a>';
- }catch{area.select();out.textContent='Copy selected text manually';}
+ }catch{area.closest('details').open=true;area.select();out.textContent='Copy selected text manually';}
  });
  const d=document.querySelector('#dialog');
  d.querySelector('#include-health').onchange=e=>{
