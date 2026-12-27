@@ -146,3 +146,18 @@ test('readings import stays separate and review requires opt-in',async()=>{
  assert.doesNotMatch(JSON.stringify(await storage(page)),/hrv/);
  await noErrors(errors);await context.close();
 });
+test('January phone spacing, mobility and ladder cues',async()=>{
+ const {page,context,errors}=await newPage(390,null,base,false,'2027-01-20T10:00:00-05:00');
+ await page.locator('.today-schedule-stack .session-card.run').first().click();
+ assert.equal(await page.locator('.run-steps .list-row').count(),12);
+ assert.ok(await page.evaluate(()=>document.querySelector('.run-steps').getBoundingClientRect().top-document.querySelector('.session-preview>.actions').getBoundingClientRect().bottom>=12));
+ await nav(page,'Today');
+ await page.locator('[data-action="lift"]').first().click();
+ await page.locator('summary').filter({hasText:'Warm-up + mobility'}).first().click();
+ await page.locator('[data-stage="warmup"]').first().check();
+ for(const width of [360,390,402,430]){
+  await page.setViewportSize({width,height:844});
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&document.querySelector('.lift-export').getBoundingClientRect().top-document.querySelector('[data-action="finish-lift"]').getBoundingClientRect().bottom>=12));
+ }
+ await noErrors(errors);await context.close();
+});

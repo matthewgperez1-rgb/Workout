@@ -5,24 +5,39 @@ import {scheduleAt} from './schedule.mjs';
 import {overview} from './blocks.mjs';
 import {priorExercise} from './analytics.mjs';
 import {profile} from './exercises.mjs';
-export const templates={'Upper · Push':'2027-01-11','Upper · Pull':'2027-01-14','Lower · Strength':'2027-01-12','Lower · Athletic':'2027-01-15','Full body':'2027-01-01','Core + stability':'2027-01-13'};
+export const templates={'Upper · Push':'2027-01-12','Upper · Pull':'2027-01-14','Lower · Strength':'2027-01-11','Lower · Athletic':'2027-01-15','Full body':'2027-01-01','Core + stability':'2027-01-13'};
+const commercial={
+ 'Medicine ball rotational throw':['Cable wood chop',6,'Each side'],
+ 'Medicine ball chest pass':['Incline push-up',6,'Quick press · hands planted'],
+ 'Medicine ball slam':['Fast march',20,'Drive arms','sec'],
+ 'Single-arm landmine press':['Half-kneeling dumbbell press',8,'Each side'],
+ 'Sled push':['Rowing ergometer',30,'Strong drive','sec'],
+ 'Sled pull':['Reverse lunge',6,'Each side'],
+ 'Sandbag bear-hug carry':['Farmer carry',20,'Even steps','m'],
+ 'Battle ropes':['Rowing ergometer',25,'Smooth return','sec'],
+ 'Trap-bar deadlift':['Dumbbell Romanian deadlift',6,'Short range'],
+ 'Broad jump':['Step-up',5,'Each side'],
+ 'Lateral bound':['Lateral box step-over',8,'Low step']
+};
 const travel={
+ 'Rowing ergometer':'Fast march','Cable wood chop':'Bird dog','Seated cable row':'One-arm dumbbell row','Band pull-apart':'Prone W raise','Kettlebell swing':'Dumbbell Romanian deadlift','Step-up':'Reverse lunge','Controlled step-down':'Supported split squat','Lateral box step-over':'Reverse lunge','Bulgarian split squat':'Supported split squat',
+
  'Back squat':'Goblet squat','Romanian deadlift':'Dumbbell Romanian deadlift','Seated leg curl':'Single-leg bridge','Face pull':'Prone W raise','Pallof press':'Dead bug','Half-kneeling Pallof press':'Side-lying leg raise','Pull-up':'One-arm dumbbell row','Neutral-grip pull-up':'One-arm dumbbell row','Easy bike':'Fast march','Hip thrust':'Single-leg bridge'
 };
 export function adapt(info,time,equipment){
  const limited=equipment==='Dumbbells + bench';
  let moves=info.moves.map(m=>{
   const [name,sets,target,,tip,tag,group,rest,unit]=m;
-  const sub=limited&&travel[name];
+  const swap=(limited||equipment==='Planet Fitness')&&commercial[name];const ex=swap?.[0]||name;const sub=limited&&travel[ex];
   const count=time==='Quick'?1:time==='Short'?Math.min(2,sets):sets;
-  return [sub||name,count,sub&&/row/.test(sub)?8:target,0,sub?(/bridge|row|Dead bug|leg raise/.test(sub)?'Each side · ':'')+'Replaces '+name:tip,tag,group,rest,unit];
+  return [sub||ex,count,sub&&/row/.test(sub)?8:swap?.[1]??target,0,sub?(/bridge|row|Dead bug|leg raise|Bird dog|lunge|split squat/.test(sub)?'Each side · ':'')+'Replaces '+name:swap?.[2]||tip,tag,group,rest,swap?.[3]||unit];
  });
- return {...info,moves,coach:(time==='Full'?'':time==='Quick'?'One pass per block. ':'Up to two rounds per block. ')+info.coach.replace(/Three smooth rounds/,'Smooth rounds').replace(/Finish the extra pull-up set alone\. /,time==='Full'&&!limited?'Finish the extra pull-up set alone. ':'')};
+ return {...info,moves,gym:equipment,coach:(time==='Full'?'':time==='Quick'?'One pass per block. ':'Up to two rounds per block. ')+info.coach.replace(/Three smooth rounds/,'Smooth rounds').replace(/Finish the extra pull-up set alone\. /,time==='Full'&&!limited?'Finish the extra pull-up set alone. ':'')};
 }
 export function designer(base){
  return select('Workout','choice',['Scheduled',...Object.keys(templates)],'Scheduled')+
  select('Volume','volume',['Full','Short','Quick'],'Full')+
- select('Equipment','equipment',['Full gym','Dumbbells + bench'],'Full gym')+
+ select('Equipment','equipment',['WARR','Planet Fitness','Dumbbells + bench'],base.gym||'WARR')+
  '<div id="sample"></div>'+btn('Use this session','apply','button primary full');
 }
 export function preview(d,base){
@@ -35,7 +50,7 @@ export function score(data,date){
  const from=weekStart(date),to=plus(from,6);
  const lifts=data.lifts.filter(l=>l.finished&&l.date>=from&&l.date<=to);
  const pulls=lifts.flatMap(l=>l.exercises).filter(e=>/^(neutral-grip )?pull-up$/i.test(e.name)&&e.loadBasis!=='assistance').flatMap(e=>e.sets.filter(s=>s.done&&s.kind!=='warmup').map(s=>+s.reps));
- const sessions=Array.from({length:7},(_,i)=>scheduleAt(data,'lift',plus(from,i))).flat();
+ const sessions=Array.from({length:7},(_,i)=>plus(from,i)<'2026-12-27'?[]:scheduleAt(data,'lift',plus(from,i))).flat();
  const total=pulls.reduce((a,b)=>a+b,0);
  const runs=data.runs.filter(x=>x.date>=from&&x.date<=to);
  const planks=lifts.flatMap(l=>l.exercises).filter(e=>e.name==='Front plank'&&e.unit==='sec').flatMap(e=>e.sets.filter(s=>s.done&&s.kind!=='warmup').map(s=>+s.reps));

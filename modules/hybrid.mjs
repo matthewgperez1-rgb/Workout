@@ -1,9 +1,11 @@
+import {planned,road} from './january.mjs';
 import {weekday} from './dates.mjs';
 export const start='2026-12-27';
 const special={'2026-12-27':'return','2026-12-29':'pull','2026-12-30':'strength','2027-01-01':'circuit','2027-01-05':'push','2027-01-06':'strength','2027-01-07':'pull','2027-01-08':'athletic'};
 export const cycle=d=>Math.floor((Date.parse(d)-Date.parse('2027-02-01'))/604800000)%4;
 export const phase=d=>d<'2027-01-05'?'Transition':d<'2027-01-25'?'Foundation':d<'2027-02-01'?'Reduced volume':['Base · Week 1','Build · Week 2','Consolidate · Week 3','Reduced volume'][cycle(d)];
 export function hybrid(d){
+ const custom=planned(d);if(custom)return custom;
  const k=d<'2027-01-11'?special[d]:['','push','strength','stability','pull','athletic',''][weekday(d)];
  if(!k)return {moves:[],kind:'rest',name:'Recovery'};
  const light=phase(d)==='Reduced volume', n=light?2:3;
@@ -26,7 +28,7 @@ export function hybrid(d){
  let name,coach;
  switch(k){
  case 'return':
- name='Upper body + conditioning';coach='Keep two reps in reserve. Rest 75–90 s between A exercises, 60 s after B and 45 s after C.';
+ name='Upper body + conditioning';coach='2 reps in reserve · Full rest before pull-ups';
  block('A',3,90,pull,[bench[0],8,'8–10 reps · 45–50 lb per hand']);
  block('B',3,60,[row[0],10,'35–45 lb per hand'],[press[0],8,'Each side · 25–30 lb'],pallof);
  block('C',3,45,bike(40),[incline[0],12],['Lateral box step-over',16,'Total · low box'],plank);break;
@@ -63,10 +65,11 @@ export function hybrid(d){
  block('A',n,60,['Step-up',8,'Low box · each side'],['Half-kneeling Pallof press',10,'Each side'],['Push-up',10,'10–12 reps'],['Bird dog',8,'Each side'],bike(60));
  block('B',2,60,['Side plank',25,'Each side',2,'sec'],dead);
  }
- return {name,coach,moves,kind:'lift',focus:['strength','athletic'].includes(k)?'lower':'upper'};
+ return {name,coach,moves,gym:d<'2027-01-05'?'Planet Fitness':'WARR',role:k==='pull'?'pull':['strength','athletic'].includes(k)?'legs':'push',kind:'lift',focus:['strength','athletic'].includes(k)?'lower':'upper'};
 }
 const durations={"2026-12-29":20,"2027-01-02":25,"2027-01-05":20,"2027-01-07":20,"2027-01-09":25,"2027-01-11":25,"2027-01-13":30,"2027-01-16":30,"2027-01-18":25,"2027-01-20":33,"2027-01-21":15,"2027-01-23":32,"2027-01-25":20,"2027-01-27":25,"2027-01-30":25};
 export function runAt(d){
+ if(d>=start&&d<='2027-01-31')return road(d);
  const minutes=d<'2027-02-01'?durations[d]:[[0,20,0,20,0,0,25],[0,25,0,20,0,0,30],[0,25,0,25,0,0,32],[0,20,0,15,0,0,25]][cycle(d)][weekday(d)];
  if(!minutes)return null;
  const fast=['2027-01-13','2027-01-20'].includes(d);

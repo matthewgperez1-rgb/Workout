@@ -130,3 +130,23 @@ test('daily readings reject invalid rows and omit private fields',async()=>{
  const text=prompt({runs:[],lifts:[{date,finished:true,blockNotes:{A:'brief'},exercises:[{sets:[{done:true,weight:20},{done:false,weight:99}]}]}]},date,false);
  assert.match(text,/brief/);assert.doesNotMatch(text,/99|readings/);
 });
+test('January coverage, recovery, varied sessions and timed steps',async()=>{
+ const {plus}=await import('../modules/dates.mjs');
+ const {resetFor}=await import('../modules/january.mjs');
+ const {runKind}=await import('../modules/schedule.mjs');
+ const {planFor}=await import('../modules/run-logging.mjs');
+ const data=fresh(),lifts=new Set(),runs=new Set();
+ for(let i=0;i<36;i++){
+  const date=plus('2026-12-27',i),lift=scheduleAt(data,'lift',date)[0],run=scheduleAt(data,'run',date)[0];
+  assert.ok(lift||run||resetFor(date),date);
+  if(lift){lifts.add(lift.info.moves.map(m=>m[0]).join('|'));assert.equal(new Set(lift.info.moves.map(m=>m[5][0])).size,3);}
+  if(run){
+   const steps=planFor(run.id).steps;
+   runs.add(run.info[0]);
+   assert.equal(steps.reduce((n,s)=>n+s.durationValue,0),60*run.info[1]);
+   assert.ok(steps.every(s=>s.description&&s.durationValue>0));
+   if(runKind(run.info)==='quality')for(const n of [-1,0,1])assert.notEqual(scheduleAt(data,'lift',plus(date,n))[0]?.info.focus,'lower');
+  }
+ }
+ assert.equal(lifts.size,23);assert.equal(runs.size,15);
+});

@@ -1,4 +1,5 @@
 # Training Log: repository state
+See [6.0 monthly programming](sessions/2026-12-27-january.md).
 See [5.2 readings and review](sessions/2026-12-26-review.md).
 See [5.1 round references](sessions/2026-12-26-fit.md).
 See [Apex 5.0](sessions/2026-12-26-apex.md) for self-directed sessions.

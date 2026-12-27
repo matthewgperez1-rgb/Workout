@@ -143,3 +143,39 @@ body{background:radial-gradient(ellipse at top right,#10364160,transparent 500px
 #shortcut,.modal details{margin-top:15px}
 #include-health{width:20px;height:20px;vertical-align:middle;accent-color:#53f2ce}
 .brand img{border-radius:7px}
+/* Training and run detail spacing */
+html{scroll-padding-block:calc(72px + env(safe-area-inset-top,0px)) calc(var(--nav-h) + 26px + env(safe-area-inset-bottom,0px))}
+.main :is(input,select,textarea,button,summary){scroll-margin-block:12px}
+.flow-panel>p.note{margin:0;padding:0 16px 16px;line-height:1.55}
+.flow-panel summary{align-items:center;gap:12px;padding:15px 16px}
+.flow-panel summary small{flex:none;font-variant-numeric:tabular-nums}
+.flow-panel .prep{padding:8px 10px 8px 16px;border-top:1px solid var(--line);gap:10px}
+.flow-panel .prep .flow-item{padding:6px 0;border:0;gap:12px;align-items:center;margin:0}
+.prep .flow-item small{display:block;margin-top:4px}
+.prep .button{flex:none;min-height:44px}
+.session-preview>.actions{margin:16px 0}
+.session-preview>.run-steps{padding:18px 0 0;margin:18px 0 0;border:0;border-radius:0;border-top:1px solid var(--line)}
+.run-steps .list-row{align-items:flex-start;gap:16px;padding:14px 0}
+.run-steps .list-row b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.run-steps .list-row small{display:inline-block;line-height:1.45;margin-top:4px}
+.lift-export{margin:14px 0 6px;display:flex;justify-content:center}
+.lift-export .button{width:100%;min-height:44px}
+.reflection{margin:16px 0 20px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.reflection .field,.reflection h2{margin:0}
+.session-options{margin:12px 0 16px}
+.block-tools{gap:12px;margin:4px 0}
+.round-clock{position:relative;top:auto;z-index:1;gap:8px;padding:8px;margin:12px 0}
+.round-clock .button{min-height:44px}
+.round-clock span{min-width:0}
+.today-scheduled-lift>.launch{padding:6px 14px 16px;gap:12px}
+.today-scheduled-lift>details{padding:14px 16px}
+.day-order{padding:12px 14px;margin:12px 0;background:#102b31;color:#bcf5e8;line-height:1.5;border-left:3px solid #53f2ce;border-radius:2px 12px 12px 2px;font-size:13px}
+.today-schedule-stack>.day-order{margin:0}
+@media(max-width:759px){
+ .main{padding-bottom:calc(var(--nav-h) + 52px + env(safe-area-inset-bottom,0px))}
+ .launch .primary{flex-basis:190px}
+ .launch .secondary{flex:1 1 95px}
+ .session-preview>.actions{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px}
+ .session-preview>.actions>:only-child{grid-column:1/-1}
+}
+@media(max-width:390px){.round-clock{display:grid;grid-template-columns:1fr auto auto;gap:6px 10px}.round-clock span{grid-column:1/-1}.round-clock .button{padding:6px 10px}}

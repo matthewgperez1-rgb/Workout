@@ -18,8 +18,8 @@ export function blocks(exercises){
  return [...groups.values()].map(g=>{
   g.rounds=g.rounds.filter(Boolean);
   const names=g.items.map(x=>x.e.name).join(' ');
-  const title=/bike/i.test(names)?'Conditioning':g.key==='Extra'?'Additional work':/Side plank/.test(names)?'Core stability':g.key==='A'?'Strength':/Romanian deadlift/.test(names)?'Hinge strength':g.key==='C'?'Legs + core':'Accessory strength';
-  const between=g.items.length===1||g.rest===90;
+  const title=/90.90|Thoracic open book|Ankle dorsiflexion|hip airplane/.test(names)?'Active mobility':/bound|Broad jump|shuffle|Medicine ball/.test(names)?'Power & control':/Sled|carry|ropes|ergometer|march/i.test(names)?'Work capacity':/pull-up/i.test(names)?'Pull-up strength':/bike/i.test(names)?'Conditioning':g.key==='Extra'?'Additional work':/Side plank/.test(names)?'Core stability':g.key==='A'?'Strength':/Romanian deadlift/.test(names)?'Hinge strength':g.key==='C'?'Legs + core':'Accessory strength';
+  const between=g.items.length===1||g.rest>=90;
   return {...g,title,between,rule:g.rest+'s rest '+(between?'between sets':'after each round')};
  });
 }
