@@ -191,3 +191,20 @@ test('WODs replace conditioning only; scaled benchmarks and sandbag work stay ca
  const swapped=adapt(planned('2027-01-18'),'Short','Planet Fitness');assert.match(overview(swapped),/WOD · Sled \+ carry/);
  assert.ok(swapped.moves.find(m=>m[5]==='C1')[4].includes('Strong drive'));
 });
+
+test('APEX Home Screen icons use fresh URLs and retain installed identity',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const manifest=JSON.parse(await readFile('manifest.webmanifest','utf8'));
+ const html=await readFile('index.html','utf8'),sw=await readFile('sw.js','utf8'),build=await readFile('scripts/build.mjs','utf8');
+ assert.equal(manifest.id,'./');assert.equal(manifest.scope,'./');assert.equal(manifest.start_url,'./');
+ assert.match(html,/rel="apple-touch-icon" href="\.\/assets\/apex-icon-180\.png" sizes="180x180"/);
+ for(const [name,px] of [['./assets/apex-icon-180.png',180],...manifest.icons.map(i=>[i.src,parseInt(i.sizes)]),['./apple-touch-icon.png',180]]){
+  const png=await readFile(name);
+  assert.equal(png.subarray(1,4).toString(),'PNG');
+  assert.equal(png.readUInt32BE(16),px);assert.equal(png.readUInt32BE(20),px);
+  assert.ok(sw.includes("'"+name+"'"),name+' cached');
+ }
+ assert.deepEqual(await readFile('apple-touch-icon.png'),await readFile('assets/apex-icon-180.png'));
+ assert.match(build,/apple-touch-icon\.png/);
+ assert.ok(html.includes('./apex-icon.svg'));assert.ok(sw.includes('./apex-icon.svg'));
+});
