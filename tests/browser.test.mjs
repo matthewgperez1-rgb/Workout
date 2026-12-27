@@ -117,7 +117,7 @@ test('resume on the selected block and round after leaving mid-circuit',async()=
  const {page,context,errors}=await newPage(390,null,base,false,'2026-12-27T10:00:00-05:00');
  await page.locator('[data-action="lift"]').first().click();
  await page.locator('[data-key="B"]').first().click();
- await page.locator('[data-key="B"][data-round="1"]').click();
+ await page.locator('.rounds [data-key="B"][data-round="1"]').click();
  await page.locator('.movement.focus input[type=checkbox]').click();
  await page.reload();
  const resume=page.locator('[data-action="lift"]').first();
@@ -125,5 +125,24 @@ test('resume on the selected block and round after leaving mid-circuit',async()=
  await resume.click();
  assert.match(await page.locator('.movement.focus header').innerText(),/Half-kneeling/);
  assert.equal(await page.locator('.movement.logged').count(),1);
+ await noErrors(errors);await context.close();
+});
+test('readings import stays separate and review requires opt-in',async()=>{
+ const seed=fresh(),date='2026-10-11';
+ seed.runs=[{id:'example',date,distance:2,minutes:20,seconds:0}];
+ const {page,context,errors}=await newPage(390,seed);
+ await nav(page,'History');
+ await page.getByRole('button',{name:'Daily readings',exact:true}).first().click();
+ const sample={format:'apex-readings-1',rows:[{date,hrv:43}]};
+ await page.locator('#reading-file').setInputFiles({name:'example.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(sample))});
+ await page.getByText(/Imported · 1/).waitFor();
+ await page.getByRole('button',{name:'Close dialog'}).click();
+ await page.locator('.history-group[data-kind="run"]>summary').click();
+ await page.locator('.history-entry summary').click();
+ await page.locator('.history-detail [data-action="ai-review"]').click();
+ assert.doesNotMatch(await page.locator('.review-text').inputValue(),/hrv/);
+ await page.locator('#include-health').check();
+ assert.match(await page.locator('.review-text').inputValue(),/hrv/);
+ assert.doesNotMatch(JSON.stringify(await storage(page)),/hrv/);
  await noErrors(errors);await context.close();
 });

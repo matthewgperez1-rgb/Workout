@@ -120,3 +120,13 @@ test('grip guidance applies to pulling, and a partial session cannot trigger a l
  exercises[1].sets[2].done=false;
  assert.doesNotMatch(guidance(c,exercises[1]),/increase/);
 });
+test('daily readings reject invalid rows and omit private fields',async()=>{
+ const {key,parseRows,prompt,runLine}=await import('../modules/review.mjs');
+ const date='2026-01-01',file={format:key,rows:[{date,steps:0,hrv:42,secret:'excluded'}]};
+ assert.deepEqual(parseRows(file)[date],{date,steps:0,hrv:42});
+ for(const row of [{date,steps:-1},{date,sleep_score:101},{date:'2026-02-30',hrv:10},file.rows[0]])
+  assert.throws(()=>parseRows({...file,rows:[...file.rows,row]}));
+ assert.match(runLine({distance:2,minutes:18}),/9:00/);
+ const text=prompt({runs:[],lifts:[{date,finished:true,blockNotes:{A:'brief'},exercises:[{sets:[{done:true,weight:20},{done:false,weight:99}]}]}]},date,false);
+ assert.match(text,/brief/);assert.doesNotMatch(text,/99|readings/);
+});

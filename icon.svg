@@ -1,1 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="a" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffab62"/><stop offset="1" stop-color="#f05e22"/></linearGradient></defs><rect width="512" height="512" rx="115" fill="#12151b"/><rect x="20" y="20" width="472" height="472" rx="98" fill="none" stroke="#ffffff" stroke-opacity=".08"/><path d="M117 156h278v67H290v155h-69V223H117z" fill="url(#a)"/><path d="m337 281 58-34v68l-58 34z" fill="#cbfa65"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<rect width="512" height="512" fill="#071b25"/>
+<path fill="#53f2ce" d="M48 396 244 76H294L459 396H369L264 185 139 396Z"/>
+<path fill="#edfaff" d="M184 396 270 254 309 330 274 330 235 396Z"/>
+</svg>
