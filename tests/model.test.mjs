@@ -50,9 +50,9 @@ test('twelve training weeks alternate with one shared running and strength recov
  assert.equal(recoveryWeek('2027-01-10'),true);
  assert.equal(recoveryWeek('2027-01-11'),false);
  assert.equal(recoveryWeek('2027-04-05'),true);
- assert.equal(scheduleAt(d,'lift','2027-01-04').length,0);
+ assert.equal(scheduleAt(d,'lift','2027-01-04').length,1);
  assert.ok(scheduleAt(d,'lift','2027-01-11').length>0);
- assert.match(warningsAt(d,'2027-01-04').join(' '),/Recovery week/);
+ assert.ok(!warningsAt(d,'2027-01-04').some(w=>w.includes('Recovery week')));
  d.lifts.push({id:'kept-session',planId:'lift:2027-01-04',sourceDate:'2027-01-04',date:'2027-01-04',session:'Previously started',finished:true,exercises:[{name:'DB bench press',sets:[{weight:25,reps:8,done:true}]}]});
  assert.equal(scheduleAt(d,'lift','2027-01-04').length,1);
  assert.equal(d.lifts.length,1);
@@ -68,7 +68,7 @@ test('hybrid block keeps calendar exceptions, interval structure and moved runs'
  const {planFor,expandWorkout}=await import('../modules/run-logging.mjs');
  const d=fresh();
  assert.equal(scheduleAt(d,'lift','2026-12-27')[0].info.moves[0][0],'Pull-up');
- assert.equal(scheduleAt(d,'lift','2026-12-28').length,0);
+ assert.equal(scheduleAt(d,'lift','2026-12-28').length,1);
  assert.equal(scheduleAt(d,'lift','2027-01-05').length,1);
  const p=scheduleAt(d,'run','2027-01-13')[0];
  assert.equal(expandWorkout(planFor(p.id)).length,10);
@@ -148,7 +148,7 @@ test('January coverage, recovery, varied sessions and timed steps',async()=>{
    if(runKind(run.info)==='quality')for(const n of [-1,0,1])assert.notEqual(scheduleAt(data,'lift',plus(date,n))[0]?.info.focus,'lower');
   }
  }
- assert.equal(lifts.size,23);assert.equal(runs.size,15);
+ assert.equal(lifts.size,26);assert.equal(runs.size,17);
 });
 test('deload is easy, commercial gym substitutions keep logging units',async()=>{
  const {adapt}=await import('../modules/coach.mjs');
@@ -156,8 +156,21 @@ test('deload is easy, commercial gym substitutions keep logging units',async()=>
  const {warningsAt,runKind}=await import('../modules/schedule.mjs');
  assert.equal(runKind(['Deload · easy turnover']),'easy');
  assert.deepEqual(warningsAt(fresh(),'2027-01-25'),[]);
- const gym=adapt(hybrid('2027-01-06'),'Short','Planet Fitness');
+ const gym=adapt(hybrid('2027-01-18'),'Short','Planet Fitness');
  assert.ok(gym.moves.every(m=>m[1]<=2));
  const row=gym.moves.find(m=>m[0]==='Rowing ergometer');
  assert.equal(row[8],'sec');assert.equal(row[2],30);
+});
+test('full weeks contain two upper and two lower strength days, plus a running-focused day',async()=>{
+ const {plus}=await import('../modules/dates.mjs');
+ const {runKind}=await import('../modules/schedule.mjs');
+ for(const start of ['2026-12-28','2027-01-04','2027-01-11','2027-01-18','2027-01-25']){
+  const days=Array.from({length:7},(_,i)=>plus(start,i));
+  const sessions=days.flatMap(date=>scheduleAt(fresh(),'lift',date).map(p=>p.info));
+  assert.equal(sessions.length,5,start);
+  const groups=[['Dumbbell bench press','Incline dumbbell press','Dumbbell floor press','Push-up','Single-arm dumbbell floor press'],['Pull-up','Neutral-grip pull-up'],['Leg press','Goblet squat','Bulgarian split squat','Reverse lunge','Step-up','Trap-bar deadlift'],['Romanian deadlift','Dumbbell Romanian deadlift','Seated leg curl','Kettlebell swing','Hip thrust','Single-leg bridge','Trap-bar deadlift']];
+  for(const names of groups)assert.ok(sessions.filter(s=>s.moves.some(m=>names.includes(m[0])&&m[1]>=2)).length>=2,start+' '+names[0]);
+  assert.ok(days.filter(date=>scheduleAt(fresh(),'run',date).length).length>=3);
+  if(start!=='2027-01-25')assert.ok(days.some(date=>scheduleAt(fresh(),'run',date).some(p=>runKind(p.info)==='quality')));
+ }
 });

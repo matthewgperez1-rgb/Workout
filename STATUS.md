@@ -1,4 +1,5 @@
 # Training Log: repository state
+See [6.1 training frequency correction](sessions/2026-12-27-frequency.md).
 See [6.0 monthly programming](sessions/2026-12-27-january.md).
 See [5.2 readings and review](sessions/2026-12-26-review.md).
 See [5.1 round references](sessions/2026-12-26-fit.md).

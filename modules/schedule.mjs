@@ -14,7 +14,7 @@ export function recoveryWeek(date){
 }
 export const recoveryGuidance='Recovery week: gentle mobility, stretching, relaxed walks or easy cycling only. Skip hard runs, heavy lifting and intervals. Keep everything comfortable and optional.';
 export const runKind=info=>/^Deload/i.test(info?.[0])?'easy':/^Optional recovery/i.test(info?.[0])?'recovery':/^Steady finish|Aerobic progression/i.test(info?.[0])?'progression':/Cadence|Turnover/i.test(info?.[0])?'drills':/threshold|speed|benchmark|re-test|repeats|drop sets|sharpening|pyramid|ladder|fartlek|cruise|\(\d+m/i.test(info?.[0]||'')?'quality':/long/i.test(info?.[0]||'')?'long':'easy';
-export const recoveryDay=date=>date>='2027-01-05'?false:resetDay(date)||recoveryWeek(date);
+export const recoveryDay=date=>date>='2026-12-27'?false:resetDay(date)||recoveryWeek(date);
 export const recoveryMessage=date=>resetDay(date)?resetGuidance:recoveryGuidance;
 export function scheduleAt(data,kind,date){
  if(kind==='run')return runScheduleAt(data,date);
