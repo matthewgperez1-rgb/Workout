@@ -1,6 +1,15 @@
 // Explicit sessions through January 31. Dates are local calendar days.
 export const key=d=>d.slice(5);
 const moves={
+ stepLow:['Step-up',6,'Each side · bodyweight or light DBs · low stable step'],
+ bagLight:['Sandbag bear-hug carry',20,'Start 30–40 lb if comfortable · tall posture','m'],
+ pullEasy:['Pull-up',2,'Strict · 3 in reserve · use assistance if needed'],
+ pushEasy:['Push-up',6,'Smooth reps · elevate hands if needed'],
+ airSquat:['Air squat',9,'Bodyweight · comfortable depth'],
+ swingEasy:['Kettlebell swing',6,'Light bell · hip snap · skip if back feels off'],
+ rowEasy:['Rowing ergometer',30,'Smooth controlled pace · not a sprint','sec'],
+ bikeEasy:['Easy bike',20,'Easy spin','sec'],
+ plankEasy:['Front plank',20,'Breathe steadily','sec'],
  legpress:['Leg press',10,'Controlled depth · hips stay on pad'], soleus:['Bent-knee calf raise',12,'Each side · controlled'], ham:['Seated leg curl',12,'Smooth full range'], knee:['Hanging knee raise',6,'No swinging · floor reverse crunch if grip fades'], lat:['Dumbbell lateral raise',12], hammer:['Hammer curl',10], tri:['Cable rope pressdown',12], hk:['Half-kneeling dumbbell press',8,'Each side'], hardrow:['Rowing ergometer',45,'Strong leg drive · controlled return','sec'], kb:['Single-arm kettlebell clean',5,'Each side · technique first, light kettlebell'], 
 
  p:['Pull-up',3,'3–5 strict · 2 in reserve'],n:['Neutral-grip pull-up',3,'Full extension · quiet legs'],b:['Dumbbell bench press',8,'Reference 40–50 lb each · 2 reps in reserve'],i:['Incline dumbbell press',8],f:['Dumbbell floor press',8],u:['Push-up',10],r:['Chest-supported dumbbell row',10,'Pause at ribs'],o:['One-arm dumbbell row',8,'Each side'],c:['Seated cable row',10],x:['Face pull',12],l:['Single-arm landmine press',8,'Each side'],h:['Half-kneeling dumbbell press',8,'Each side'],
@@ -39,15 +48,29 @@ const days={
  '01-28':['push','Floor press + rotation','Smooth reps · Leave three in reserve','2 90 n f','2 60 c h ch','1 60 bike pl'],
  '01-29':['field','Deceleration + stability','Low step · Pause before reversing · Save legs for Saturday','2 75 shuffle down','2 60 g curl bridge','2 60 bike calf tap']
 };
+// Replace only Block C. Fixed quality rounds, not additional work or a race.
+const wods={
+ '12-28':['Step + row', '8 min cap · RPE 6 · no jumps; use a low box', '3 45 stepLow hardrow d'],
+ '12-31':['Row + press', '9 min cap · RPE 6–7 · smooth push-ups, no failure', '3 45 row u lat'],
+ '01-04':['Bike + carry', '8 min cap · RPE 6 · easy run remains easy; drop round 3 if legs are heavy', '3 45 bike suit d'],
+ '01-07':['Sandbag + step-ups', '10 min cap · RPE 6 · set bag down before step-ups; skip optional jog if legs are heavy', '3 60 bagLight stepLow sp'],
+ '01-12':['Helen · modified', '7 min cap · RPE 6 · row replaces benchmark run; no racing before tomorrow’s speed work', '2 60 rowEasy swingEasy pullEasy'],
+ '01-15':['Carry + lateral control', '9 min cap · RPE 6–7 · no jumping; save legs for tomorrow’s run', '3 60 bagLight tap calf'],
+ '01-18':['Sled + carry', '9 min cap · RPE 6 · light sled; stop if recovery jog would suffer', '3 60 sled suit calf'],
+ '01-21':['Cindy · modified', '8 min cap · RPE 6 · fixed rounds, not AMRAP; skip optional jog if tired', '2 60 pullEasy pushEasy airSquat'],
+ '01-28':['Easy reset', '5 min cap · RPE 4–5 · deload; no load increases', '2 60 bikeEasy plankEasy']
+};
 export function planned(date){
  if(date<'2026-12-28'||date>'2027-01-31')return;
  const spec=days[key(date)];if(!spec)return;
  const [role,name,coach,...parts]=spec;
+ const wod=wods[key(date)];
+ if(wod)parts[2]=wod[2];
  const list=parts.flatMap((part,index)=>{
   const [n,rest,...ids]=part.split(' '),letter='ABC'[index];
   return ids.map((id,i)=>{
    const [exercise,target,tip='',unit='reps']=moves[id];
-   return [exercise,+n,target,0,tip,letter+(ids.length>1?i+1:''),ids.length>1?letter:null,+rest,unit];
+   return [exercise,+n,target,0,(wod&&letter==='C'&&i===0?'WOD · '+wod[0]+' | '+wod[1]+' | ':'')+tip,letter+(ids.length>1?i+1:''),ids.length>1?letter:null,+rest,unit];
   });
  });
  return {name,coach,role,moves:list,kind:'lift',focus:['legs','field'].includes(role)?'lower':'upper',gym:date<'2027-01-05'?'Planet Fitness':'WARR'};

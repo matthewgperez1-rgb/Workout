@@ -18,9 +18,10 @@ export function blocks(exercises){
  return [...groups.values()].map(g=>{
   g.rounds=g.rounds.filter(Boolean);
   const names=g.items.map(x=>x.e.name).join(' ');
-  const title=/90.90|Thoracic open book|Ankle dorsiflexion|hip airplane/.test(names)?'Active mobility':/bound|Broad jump|shuffle|Medicine ball/.test(names)?'Power & control':/Sled|carry|ropes|ergometer|march/i.test(names)?'Work capacity':/pull-up/i.test(names)?'Pull-up strength':/bike/i.test(names)?'Conditioning':g.key==='Extra'?'Additional work':/Side plank/.test(names)?'Core stability':g.key==='A'?'Strength':/Romanian deadlift/.test(names)?'Hinge strength':g.key==='C'?'Legs + core':'Accessory strength';
+  const wod=g.items.map(({e})=>e.tip?.match(/^WOD · ([^|]+) \| ([^|]+) \| /)).find(Boolean);
+  const title=wod?'WOD · '+wod[1]:/90.90|Thoracic open book|Ankle dorsiflexion|hip airplane/.test(names)?'Active mobility':/bound|Broad jump|shuffle|Medicine ball/.test(names)?'Power & control':/Sled|carry|ropes|ergometer|march/i.test(names)?'Work capacity':/pull-up/i.test(names)?'Pull-up strength':/bike/i.test(names)?'Conditioning':g.key==='Extra'?'Additional work':/Side plank/.test(names)?'Core stability':g.key==='A'?'Strength':/Romanian deadlift/.test(names)?'Hinge strength':g.key==='C'?'Legs + core':'Accessory strength';
   const between=g.items.length===1||g.rest>=90;
-  return {...g,title,between,rule:g.rest+'s rest '+(between?'between sets':'after each round')};
+  return {...g,title,between,rule:g.rest+'s rest '+(between?'between sets':'after each round')+(wod?' · '+wod[2]+' · Use watch for cap':'')};
  });
 }
 export const pending=x=>!x.s.done&&!['skipped','unrecorded'].includes(x.e.status);
@@ -44,7 +45,8 @@ function line(x,c,l,active){
  const previous=e.sets[j-1]?.done?e.sets[j-1]:null;
  const last=priorRound(priorExercise(c.data,e.exerciseId,e.name,l.date)?.exercise,j,u);
  const ref=last||previous;
- const cue=active&&j===0?guidance(c,e):'';
+ const isWod=l.exercises.some(q=>q.category?.[0]===e.category?.[0]&&q.tip?.startsWith('WOD · '));
+ const cue=active&&j===0&&!isWod?guidance(c,e):'';
  const input=(field,title)=>`<label>${esc(title)}<input type="number" min="0" max="10000" step="${field==='reps'&&u==='reps'?1:0.5}" inputmode="decimal" value="${esc(s[field]??0)}" ${attrs} data-field="${field}" aria-label="${label} round ${j+1} ${esc(title)}"></label>`;
  return `<article class="movement ${active?'focus':''} ${s.done?'logged':''}">
  <header><b>${esc(e.category)} · ${label}</b>${btn('Guide','guide','guide-link',`data-name="${label}" aria-label="Guide for ${label}"`)}</header>

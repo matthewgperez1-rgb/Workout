@@ -29,8 +29,9 @@ export function adapt(info,time,equipment){
  let moves=info.moves.map(m=>{
   const [name,sets,target,,tip,tag,group,rest,unit]=m;
   const swap=(limited||equipment==='Planet Fitness')&&commercial[name];const ex=swap?.[0]||name;const sub=limited&&travel[ex];
+  const prefix=tip?.match(/^WOD · [^|]+ \| [^|]+ \| /)?.[0]||'';
   const count=time==='Quick'?1:time==='Short'?Math.min(2,sets):sets;
-  return [sub||ex,count,sub&&/row/.test(sub)?8:swap?.[1]??target,0,sub?(/bridge|row|Dead bug|leg raise|Bird dog|lunge|split squat/.test(sub)?'Each side · ':'')+'Replaces '+name:swap?.[2]||tip,tag,group,rest,swap?.[3]||unit];
+  return [sub||ex,count,sub&&/row/.test(sub)?8:swap?.[1]??target,0,prefix+(sub?(/bridge|row|Dead bug|leg raise|Bird dog|lunge|split squat/.test(sub)?'Each side · ':'')+'Replaces '+name:swap?.[2]||(tip||'').slice(prefix.length)),tag,group,rest,swap?.[3]||unit];
  });
  const swaps=moves.some((m,i)=>m[0]!==info.moves[i][0]);
  const label=swaps?moves[0][0]+' + '+(moves.find(m=>m[5]?.startsWith('B'))?.[0]||'conditioning'):info.name;

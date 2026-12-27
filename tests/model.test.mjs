@@ -174,3 +174,20 @@ test('full weeks contain two upper and two lower strength days, plus a running-f
   if(start!=='2027-01-25')assert.ok(days.some(date=>scheduleAt(fresh(),'run',date).some(p=>runKind(p.info)==='quality')));
  }
 });
+test('WODs replace conditioning only; scaled benchmarks and sandbag work stay capped',async()=>{
+ const {planned,road}=await import('../modules/january.mjs');
+ const {blocks,overview}=await import('../modules/blocks.mjs');
+ const {adapt}=await import('../modules/coach.mjs');
+ const dates=['2026-12-28','2026-12-31','2027-01-04','2027-01-07','2027-01-12','2027-01-15','2027-01-18','2027-01-21','2027-01-28'];
+ for(const date of dates){
+  const info=planned(date);const exercises=info.moves.map(([name,n,target,,tip,category,,rest,unit])=>({name,target,tip,category,rest,unit,sets:Array(n).fill({})}));
+  const b=blocks(exercises);assert.equal(b.length,3);assert.ok(b[2].title.startsWith('WOD · '));assert.match(b[2].rule,/min cap.*RPE.*Use watch/);assert.ok(b[2].rounds.length<=3);
+  assert.ok(info.moves.filter(m=>m[4]?.startsWith('WOD')).every(m=>m[5].startsWith('C')));
+  assert.match(overview(info),/WOD · /);assert.ok(!road(date)?.info[0].startsWith('Speed'));
+ }
+ assert.deepEqual(planned('2027-01-07').moves.filter(m=>m[5].startsWith('C')).map(m=>m[0]),['Sandbag bear-hug carry','Step-up','Side plank']);
+ assert.match(overview(planned('2027-01-12')),/Helen · modified/);
+ assert.match(overview(planned('2027-01-21')),/Cindy · modified/);
+ const swapped=adapt(planned('2027-01-18'),'Short','Planet Fitness');assert.match(overview(swapped),/WOD · Sled \+ carry/);
+ assert.ok(swapped.moves.find(m=>m[5]==='C1')[4].includes('Strong drive'));
+});
