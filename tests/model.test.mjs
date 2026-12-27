@@ -77,3 +77,13 @@ test('hybrid block keeps calendar exceptions, interval structure and moved runs'
  assert.equal(scheduleAt(d,'run','2027-01-14')[0].id,p.id);
  assert.equal(scheduleAt(d,'lift','2027-02-01')[0].info.moves[0][0],'Dumbbell bench press');
 });
+test('round tracking handles a solo fourth pull-up set and partial circuits',async()=>{
+ const {blocks,summary,current}=await import('../modules/blocks.mjs');
+ const p=scheduleAt(fresh(),'lift','2026-12-29')[0];
+ const l={exercises:p.info.moves.map(([name,n,,,,category,,rest])=>({name,category,rest,sets:Array.from({length:n},()=>({done:false}))}))};
+ const [a,b]=blocks(l.exercises);
+ assert.deepEqual(a.rounds.map(r=>r.length),[2,2,2,1]);
+ a.rounds.flat().forEach(x=>x.s.done=true); b.rounds[0][0].s.done=true;
+ assert.equal(current(l,{}).g.key,'B');assert.equal(summary(l)[1].partial,1);
+ assert.equal(summary(l)[1].completed,0);
+});

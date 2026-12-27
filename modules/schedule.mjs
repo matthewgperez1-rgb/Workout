@@ -2,7 +2,7 @@ import {hybrid,start,phase,runAt} from './hybrid.mjs';
 import {sessionsForDate,runSpecs,runDefaultMoves} from '../program.mjs';
 import {revisedBySource,RUN_PLAN_REVISION,resetDay,resetGuidance} from './run-plan.mjs';
 import {plus,weekday,validDate,stamp} from './dates.mjs';
-export function templateAt(data,source){const log=data.lifts.find(l=>l.planId===`lift:${source}`||(!l.planId&&(l.sourceDate||l.date)===source));if(log)return {name:log.session,kind:'lift',coach:log.coach||'',moves:log.exercises.map(e=>[e.name,e.sets.length,e.target||e.sets[0]?.reps||0,0,e.tip||'',e.category||'Strength'])};const legacyTarget=Object.entries(data.moves.lift||{}).some(([s,t])=>s!==source&&t===source);return (!legacyTarget&&data.overrides[source])||(source>=start?hybrid(source):null)||sessionsForDate(source)[weekday(source)]||sessionsForDate(source)[0];}
+export function templateAt(data,source){const log=data.lifts.find(l=>l.planId===`lift:${source}`||(!l.planId&&(l.sourceDate||l.date)===source));if(log)return {name:log.session,kind:'lift',coach:log.coach||'',moves:log.exercises.map(e=>[e.name,e.sets.length,e.target||e.sets[0]?.reps||0,0,e.tip||'',e.category||'Strength',e.superset,e.rest,e.unit])};const legacyTarget=Object.entries(data.moves.lift||{}).some(([s,t])=>s!==source&&t===source);return (!legacyTarget&&data.overrides[source])||(source>=start?hybrid(source):null)||sessionsForDate(source)[weekday(source)]||sessionsForDate(source)[0];}
 // Twelve training weeks followed by one full recovery week; anchor is a Monday.
 // Existing logs remain available and are never deleted or rescheduled.
 export const RECOVERY_ANCHOR='2026-10-12';

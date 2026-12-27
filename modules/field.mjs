@@ -1,3 +1,4 @@
+import {summary,hasBlocks} from './blocks.mjs';
 import {esc} from './ui.mjs';
 import {mobility,measurementFor} from './exercises.mjs';
 import {loadText,repText} from './training.mjs';
@@ -20,6 +21,6 @@ export const instructions=(name,fallback)=>cues[name]||fallback;
 export function report(data,from,to){
  const select=k=>(data[k]||[]).filter(x=>x.date>=from&&x.date<=to);
  return JSON.stringify({from,to,timezone:localStorage.getItem('training-log-timezone')==='Device local'||!localStorage.getItem('training-log-timezone')?Intl.DateTimeFormat().resolvedOptions().timeZone:localStorage.getItem('training-log-timezone'),
- lifts:select('lifts').map(l=>({date:l.date,session:l.session,finished:l.finished,notes:l.notes,exercises:l.exercises.map(e=>({name:e.name,block:e.category,instructions:e.tip,target:e.target,plannedSets:e.sets.length,status:e.status,load:loadText(e),unit:measurementFor(e)==='reps'?repText(e):measurementFor(e),sets:e.sets.flatMap((s,i)=>s.done?[{set:i+1,completedAt:s.completedAt,weight:s.weight,value:s.reps,kind:s.kind||'working'}]:[])}))})),
+ lifts:select('lifts').map(l=>({date:l.date,session:l.session,blocks:hasBlocks(l)?summary(l):undefined,finished:l.finished,notes:l.notes,exercises:l.exercises.map(e=>({name:e.name,block:e.category,instructions:e.tip,target:e.target,plannedSets:e.sets.length,status:e.status,load:loadText(e),unit:measurementFor(e)==='reps'?repText(e):measurementFor(e),sets:e.sets.flatMap((s,i)=>s.done?[{set:i+1,completedAt:s.completedAt,weight:s.weight,value:s.reps,kind:s.kind||'working'}]:[])}))})),
  runs:select('runs'),cardio:select('cardio'),mobility:select('mobility').map(m=>({date:m.date,program:m.program,notes:m.notes,completed:m.completed,movements:(m.checks||[]).map(i=>mobility.find(r=>r.name===m.program)?.moves[i]||i)}))},null,2);
 }
