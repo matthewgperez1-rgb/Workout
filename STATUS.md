@@ -1,4 +1,6 @@
 # Training Log: repository state
+ 
+**2026-12-26 update** · Work resumed at user request. See [4.0 session](sessions/2026-12-26-hybrid.md) for scope and local checks. The December 7 baseline below is historical.
 
 Observed at: 2026-12-07T15:40:00+00:00
 

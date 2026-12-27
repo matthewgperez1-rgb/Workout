@@ -64,3 +64,16 @@ test('rest instructions do not turn pull-up repetitions into time',()=>{
  assert.equal(measurementFor({name:'Farmer carry',tip:'Seconds; tall posture'}),'sec');
  assert.equal(measurementFor({name:'Custom hold',unit:'sec'}),'sec');
 });
+test('hybrid block keeps calendar exceptions, interval structure and moved runs',async()=>{
+ const {planFor,expandWorkout}=await import('../modules/run-logging.mjs');
+ const d=fresh();
+ assert.equal(scheduleAt(d,'lift','2026-12-27')[0].info.moves[0][0],'Pull-up');
+ assert.equal(scheduleAt(d,'lift','2026-12-28').length,0);
+ assert.equal(scheduleAt(d,'lift','2027-01-05').length,1);
+ const p=scheduleAt(d,'run','2027-01-13')[0];
+ assert.equal(expandWorkout(planFor(p.id)).length,10);
+ moveSession(d,p,'2027-01-14');
+ assert.equal(scheduleAt(d,'run','2027-01-13').length,0);
+ assert.equal(scheduleAt(d,'run','2027-01-14')[0].id,p.id);
+ assert.equal(scheduleAt(d,'lift','2027-02-01')[0].info.moves[0][0],'Dumbbell bench press');
+});
