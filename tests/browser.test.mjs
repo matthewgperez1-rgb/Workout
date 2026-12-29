@@ -186,3 +186,5 @@ test('unified activity launcher routes by type without logging duplicates',async
  await page.getByRole('button',{name:'Recovery details',exact:true}).click();assert.ok(await page.getByText('Recent readings',{exact:true}).isVisible());assert.ok(await page.getByText('Manual readings & recovery tools',{exact:true}).isVisible());
  await noErrors(errors);await context.close();
 });
+
+for(const width of [360,390,430])test(`History readings shortcut has breathing room at ${width}px`,async()=>{const {page,context,errors}=await newPage(width);await nav(page,'History');const shortcut=await page.getByRole('button',{name:'Daily readings',exact:true}).boundingBox();const first=await page.locator('.history-group').first().boundingBox();assert.ok(shortcut&&first&&first.y-(shortcut.y+shortcut.height)>=15,'Expected at least 15px below Daily readings');assert.ok(first.x>=0&&first.x+first.width<=width+1);await noErrors(errors);await context.close();});

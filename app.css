@@ -314,3 +314,6 @@ body{background:var(--bg);font-size:14px}
 .activity-choice>.icon:last-child{color:var(--muted);width:18px;flex:none}
 .device-day .list-row{gap:9px}.device-day .list-row b{text-align:right;font-size:12px}
 @media(max-width:380px){.recovery-metric{padding-inline:5px}.recovery-metric>span{font-size:10px}.recovery-metric>.icon{width:13px}.recovery-metric strong{font-size:17px}.recovery-summary{padding-inline:11px}.dashboard-actions .button.primary{padding-inline:9px}.wellness-table{font-size:11px}}
+
+/* Keep the History shortcut visually separate from the first accordion. */
+.button[data-action="readings"] + .history-groups{margin-top:var(--space-md)}
