@@ -305,3 +305,24 @@ test('completion feedback is optional and corrections retain prior ratings on sk
  saved=(await storage(page)).lifts[0];assert.equal(saved.effort,'6');assert.equal(saved.notes,'Synthetic feedback note');assert.equal(saved.exercises.flatMap(e=>e.sets).filter(s=>s.done).length,1);
  await noErrors(errors);await context.close();
 });
+
+test('private athlete history imports locally, survives reload and never enters training records',async()=>{
+ const seed=fresh();seed.runs=[{id:'existing-run',date:'2026-10-11',distance:2,minutes:20,seconds:0}];
+ const {page,context,errors}=await newPage(390,seed,base,false,'2026-10-12T10:00:00-04:00');
+ const archive={schema:'apex-athlete-v1',runs:[{id:'run-test-1',date:'2026-09-03',surface:'outdoor',distance:5000,elapsed:1600,kind:'easy'}],bests:[],goals:{runSeconds:1500,pullups:15}};
+ await nav(page,'Settings');
+ await page.locator('#athlete-file').setInputFiles({name:'athlete-test.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(archive))});
+ await page.getByRole('button',{name:'Import history',exact:true}).click();
+ assert.match(await page.locator('main').innerText(),/1 archived running records loaded/);
+ assert.deepEqual((await storage(page)).runs,seed.runs);
+ assert.equal((await storage(page)).athlete,undefined);
+ await nav(page,'Progress');
+ assert.match(await page.locator('main').innerText(),/Performance goals/);
+ await page.getByRole('button',{name:'Running',exact:true}).click();
+ assert.match(await page.getByRole('region',{name:'Personal running baseline'}).innerText(),/Historical runs/);
+ for(const width of [360,390,430]){await page.setViewportSize({width,height:844});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));}
+ await page.reload({waitUntil:'networkidle'});
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('apex-private-athlete-v1')).runs.length),1);
+ assert.deepEqual((await storage(page)).runs,seed.runs);
+ await noErrors(errors);await context.close();
+});
