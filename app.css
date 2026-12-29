@@ -403,3 +403,13 @@ html[data-theme="light"]{--orange:#075e4c;--lime:#075e4c;--blue:#1d5088;--violet
 .finish-notes .field{padding:0 12px 12px}
 .finish-dialog-actions{display:grid;gap:4px;margin-top:18px}
 .finish-dialog-actions .button{min-height:44px}
+
+/* Personal coaching archive, isolated from active training records. */
+.athlete-panel .trend-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.athlete-panel .trend-metrics>div{min-width:0}
+.athlete-bars{display:grid;gap:10px}
+.athlete-bar{display:grid;grid-template-columns:64px minmax(0,1fr) 62px;align-items:center;gap:8px;font-size:.78rem}
+.athlete-bar i{height:8px;background:#0d947c;border-radius:12px;min-width:2px}
+.athlete-bar b{text-align:right;font-variant-numeric:tabular-nums}
+.athlete-today{border-left:3px solid #0d947c}
+.athlete-today p{margin:6px 0 0}
