@@ -70,6 +70,6 @@ export function board(l,c){
  <div class="round-clock"><span id="clock-title">${esc(c.clockTitle||'Rest')}</span><strong id="timer-value"></strong>${btn('Start','timer-toggle','button compact','id="timer-toggle"')}${btn('Reset','timer-reset','button text compact')}</div>
  ${round.map(x=>line(x,c,l,x===focus)).join('')}
  <label class="field"><span>Block ${g.key} notes</span><textarea rows="2" data-block-note="${g.key}" placeholder="Effort, grip, substitutions or time limits">${esc(l.blockNotes?.[g.key]||'')}</textarea></label>
- ${r+1<g.rounds.length?btn('Next round','block-go','button secondary full',`data-key="${g.key}" data-round="${r+1}"`):next?btn('Go to Block '+next.key,'block-go','button secondary full',`data-key="${next.key}"`):btn('Review workout','session-review','button secondary full')}
+ ${r+1<g.rounds.length?btn('Next round','block-go','button secondary full',`data-key="${g.key}" data-round="${r+1}"`):next?btn('Go to Block '+next.key,'block-go','button secondary full',`data-key="${next.key}"`):btn('Wrap up workout','workout-reflection','button primary full')}
  </section><div class="block-tools">${btn('Edit all sets & exercises','all-sets','button secondary compact')}${!l.finished&&list.some(b=>b.rounds.some(a=>a.some(pending)))?btn('Finish early','wrap-up','button text compact'):''}</div></div>`;
 }

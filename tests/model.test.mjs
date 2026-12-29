@@ -214,3 +214,5 @@ test('APEX Home Screen icons use fresh URLs and retain installed identity',async
 import "./cloud.test.mjs";
 
 import './intervals.test.mjs';
+
+import './workspace.test.mjs';
