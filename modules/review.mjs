@@ -33,7 +33,7 @@ export function line(row){
 export function dayTools(date){
  let label;
  try{label=line(readings()[date]);}catch{label='Readings unavailable';}
- return '<div class="actions">'+btn(label?esc(label):'Daily readings','readings','button secondary compact reading-line','data-date="'+esc(date)+'"')+btn('AI review','ai-review','button secondary compact','data-date="'+esc(date)+'"')+'</div>';
+ return '<div class="actions">'+btn(label?esc(label):'Daily readings','readings','button secondary compact reading-line','data-date="'+esc(date)+'"')+btn('Manual review prompt','ai-review','button secondary compact','data-date="'+esc(date)+'"')+'</div>';
 }
 export function runLine(r){
  const stats=workoutStats(r.workout);

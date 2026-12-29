@@ -1,4 +1,4 @@
-Current update: **6.4.0** adds an optional read-only Intervals.icu connection and one Sync now for cloud records and app updates. See [APEX Cloud setup](docs/APEX-CLOUD.md).
+Current update: **6.5.0** reorganizes Today, coaching cues, progress filters, recovery/library, and account tools while retaining offline logging and APEX Cloud. See [APEX Cloud setup](docs/APEX-CLOUD.md).
 
 Current update: **3.2.1** adds optional Sunday active recovery and seven stretching routines under Mobility. Existing history and lifting/running schedules are retained.
 
