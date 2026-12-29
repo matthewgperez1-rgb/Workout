@@ -5,6 +5,7 @@ const dose=s=>s.durationType==='DISTANCE'?s.durationValue+' m':s.durationType===
 export function runCategory(title=''){
  const t=String(title).toLowerCase();
  if(/optional recovery|recovery jog|recovery waves/.test(t))return {key:'recovery',label:'Recovery'};
+ if(/^endurance/i.test(t))return {key:'long',label:'Endurance'};
  if(/tempo|threshold|cruise|progression|steady finish/.test(t))return {key:'tempo',label:/tempo|threshold|cruise/.test(t)?'Tempo':'Progression'};
  if(/speed|interval|repeat|ladder|fartlek|pyramid|sharpening|benchmark|drop sets|re-test|\d+\s*[x×]\s*\d+/.test(t))return {key:'intervals',label:'Intervals'};
  if(/long|endurance|durability|out and back/.test(t))return {key:'long',label:'Endurance'};

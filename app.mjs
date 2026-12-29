@@ -22,6 +22,8 @@ import {loadText,loggingMode,supersetNext,debrief} from './modules/training.mjs'
 import {views} from './modules/views.mjs';
 const app=document.querySelector('#app'),store=new TrainingStore(localStorage),timer=new RestTimer(localStorage),backup=new GitBackup(store);
 let zone=localStorage.getItem('training-log-timezone')||'Device local';
+function applyTheme(value){const theme=value==='dark'?'dark':'light';document.documentElement.dataset.theme=theme;document.querySelector('meta[name=theme-color]')?.setAttribute('content',theme==='dark'?'#08151d':'#f3f5f2');return theme;}
+applyTheme(localStorage.getItem('apex-theme'));
 const today=()=>localDate(new Date(),zone==='Device local'?undefined:zone);
 const state={page:'today',selected:today(),weekShift:0,activeLift:null,activeMobility:0,session:null,editRunId:null,editCardioId:null,query:'',group:'All',equipment:'All',libraryMode:null,onlyMatching:true,exercise:null,trendExercise:null,runTrendType:'All',runMetric:'Distance',openExercise:null,standalone:matchMedia('(display-mode: standalone)').matches||!!navigator.standalone,offlineReady:false,updateReady:false};
 let dialogAction=null,toastJob=null,swRegistration=null,lastToday=today(),editProtected=new Set(),lastRenderPage=null;
@@ -339,6 +341,7 @@ app.addEventListener('change',e=>{const el=e.target;if(el.matches('[data-field="
  else if(el.matches('[data-mstep]')){const m=mobility[state.activeMobility];let r=store.data.mobility.find(x=>x.date===state.selected&&x.program===m.name);if(!r){r={id:uid(),date:state.selected,program:m.name,checks:[],completed:false};store.data.mobility.push(r);}r.checks=el.checked?[...new Set([...r.checks,+el.dataset.mstep])]:r.checks.filter(i=>i!==+el.dataset.mstep);r.completed=r.checks.length===m.moves.length;r.updated=stamp();save();}
  else if(el.id==='lib-group'){state.group=el.value;render();}else if(el.id==='lib-equip'){state.equipment=el.value;render();}else if(el.id==='only-matching'){state.onlyMatching=el.checked;render();}else if(el.id==='trend-exercise'){state.trendExercise=el.value;render();}
  else if(el.id==='run-trend-type'){state.runTrendType=el.value;render();}else if(el.id==='run-metric'){state.runMetric=el.value;render();}
+ else if(el.id==='apex-theme'){localStorage.setItem('apex-theme',el.value==='Dark'?'dark':'light');applyTheme(localStorage.getItem('apex-theme'));render({keepScroll:true});}
  else if(el.id==='timezone'){zone=el.value;localStorage.setItem('training-log-timezone',zone);state.selected=today();lastToday=today();render();}
  else if(el.id==='jsonfile')handleImport(el.files?.[0]);
  else if(el.closest('#run-form')){saveDeviceDraft();if(el.id==='r-date')refreshDevicePicker();}else if(el.id==='c-date')refreshDevicePicker();
@@ -353,5 +356,6 @@ window.addEventListener('pageshow',()=>{tickTimer();cloud.queue(100);intervals.r
 setInterval(()=>{if(state.page==='run')pacerTick();tickTimer();clock();const date=today();if(date!==lastToday){if(state.selected===lastToday&&['today','plan'].includes(state.page)){state.selected=date;render();}lastToday=date;}},1000);
 render();cloud.init();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').then(async r=>{swRegistration=r;state.offlineReady=!!r.active;if(r.waiting){state.updateReady=true;savedStatus();}r.addEventListener('updatefound',()=>{r.installing?.addEventListener('statechange',()=>{if(r.waiting&&navigator.serviceWorker.controller){state.updateReady=true;toast('App update ready. Tap Sync now in Settings after finishing your session.');}});});await navigator.serviceWorker.ready;state.offlineReady=true;}).catch(()=>toast('Offline installation is unavailable in this browser.'));let reloading=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!reloading){reloading=true;location.reload();}});}
+
 
 
