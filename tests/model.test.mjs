@@ -243,3 +243,39 @@ test('Garmin prefill uses elapsed time, not moving time, and preserves manual me
  assert.equal(prefillDevice(original,deviceLink({...row,type:'Ride'}),'cardio','km').type,'Cycling');
  assert.match(picker({data:fresh(),snapshot:{activities:{status:'ok',rows:[row,{...row,id:'i9999999'}]}},date:row.date,kind:'run',connected:true}),/Choose Garmin activity/);
 });
+
+test('run coaching compares like-for-like full work parts, never overclaims missing or partial splits',async()=>{
+ const {analyzeRun,comparableSplits}=await import('../modules/performance-review.mjs');
+ const fixed=(key,seconds,distance=300,target=300,intensity='INTERVAL')=>({key,label:'Work '+key,intensity,durationType:'DISTANCE',durationValue:target,actualSeconds:seconds,actualDistanceMeters:distance});
+ const r={id:'fictional-interval',date:'2032-04-06',runType:'Quality',effort:6,totalsComplete:false,distance:0,minutes:0,seconds:0,workout:{planId:'fictional',steps:[fixed('1',82),fixed('2',85),fixed('3',84),fixed('4',49,150),fixed('5',null,null),fixed('long',184,600,600),fixed('rest',75,300,300,'RECOVERY')]}};
+ const a=analyzeRun(r);
+ assert.equal(a.totals,null);assert.equal(a.stats.planned,6);assert.equal(a.stats.complete,4);assert.equal(a.stats.recorded,5);
+ assert.equal(a.splits.samples.length,3);assert.equal(a.splits.lo,82);assert.equal(a.splits.hi,85);assert.match(a.lines[0],/unknown, not assumed missed/);assert.equal(a.prior,null);
+ assert.equal(comparableSplits({...r,workout:{steps:[fixed('1',82),fixed('2',184,600,600)]}}),null);
+ const timed={workout:{steps:[{key:'a',label:'Work A',intensity:'INTERVAL',durationType:'TIME',durationValue:180,actualSeconds:180,actualDistanceMeters:550},{key:'b',label:'Work B',intensity:'INTERVAL',durationType:'TIME',durationValue:180,actualSeconds:180,actualDistanceMeters:560}]}};
+ assert.equal(comparableSplits(timed).unit,'pace');
+});
+test('run coaching compares only earlier similar easy runs and uses same-date like-method recovery',async()=>{
+ const {analyzeRun,recoveryContext}=await import('../modules/performance-review.mjs');
+ const r={id:'fictional-now',date:'2032-05-11',runType:'Easy',distance:4.23,minutes:43,seconds:12,avgHR:128,effort:8};
+ const data={runs:[{...r,id:'fictional-earlier',date:'2032-05-07',distance:4.1,minutes:44,avgHR:124},{...r,id:'wrong-type',date:'2032-05-10',runType:'Quality'},{...r,id:'wrong-distance',date:'2032-05-09',distance:9},{...r,id:'future',date:'2032-05-12'}]};
+ const snapshot={wellness:{status:'ok',rows:[{date:'2032-05-11',sleepSeconds:20700,restingHR:64,hrvSDNN:41},{date:'2032-05-10',sleepSeconds:26000,restingHR:58,hrv:53},{date:'2032-05-09',sleepSeconds:26500,restingHR:57,hrv:55},{date:'2032-05-08',sleepSeconds:27000,restingHR:56,hrv:57}]}};
+ const a=analyzeRun(r,data,snapshot);assert.equal(a.prior.date,'2032-05-07');assert.equal(a.prior.hrDifference,4);assert.match(a.takeaway,/conversational/);assert.equal(a.recovery.find(x=>x.key==='hrvSDNN').baseline,null);assert.equal(a.recovery.find(x=>x.key==='restingHR').baseline,57);
+ assert.equal(recoveryContext(snapshot,'2032-05-12'),null);
+ const empty=analyzeRun({id:'fictional-no-totals',date:'2032-05-11',totalsComplete:false,minutes:0,distance:0,seconds:0});assert.equal(empty.totals,null);assert.equal(empty.heart,null);assert.equal(empty.effort,null);
+});
+test('weekly coaching compares equivalent weekdays, counts rated sessions and excludes drafts and assisted reps',async()=>{
+ const {analyzeWeek}=await import('../modules/performance-review.mjs');const d=fresh();
+ const ex=(name,reps,loadBasis)=>({name,loadBasis,sets:[{done:true,reps,weight:0},{done:true,reps:91,weight:0,kind:'warmup'}]});
+ const lift=(id,date,finished,limiter,effort)=>({id,date,finished,limiter,effort,exercises:[ex('Pull-up',7,'bodyweight'),ex('Pull-up',8,'assistance')]});
+ d.lifts=[lift('fictional-a','2032-05-10',true,'Grip','8'),lift('fictional-b','2032-05-11',true,'Grip','6'),lift('draft','2032-05-11',false,'Grip','10'),lift('future','2032-05-13',true,'None','9')];
+ d.runs=[{date:'2032-05-11',distance:2.19,minutes:25,seconds:6,effort:9},{date:'2032-05-05',distance:10,minutes:100,seconds:0},{date:'2032-05-04',distance:1.19,minutes:13,seconds:0}];
+ const a=analyzeWeek(d,'2032-05-11');assert.equal(a.start,'2032-05-10');assert.equal(a.previousEnd,'2032-05-04');assert.equal(a.current.lifts,2);assert.equal(a.current.pulls,14);assert.equal(a.current.rated,3);assert.equal(a.current.hard,2);assert.equal(a.previous.runs,1);assert.match(a.next,/pull-ups before heavy carries/);
+});
+
+test('matched schedule duration is identified without inventing split completion',async()=>{
+ const {analyzeRun,runReviewPanel}=await import('../modules/performance-review.mjs');const d=fresh(),date='2026-10-12',p=scheduleAt(d,'run',date)[0];
+ assert.ok(p);const r={id:'fictional-plan-total-only',date,planId:p.id,runType:'Easy',distance:1.73,minutes:24,seconds:31};d.runs.push(r);
+ const a=analyzeRun(r,d);assert.equal(a.stats,null);assert.match(a.lines[0],/Matched scheduled duration/);assert.match(a.lines[1],/Detailed work splits are not available/);
+ assert.match(runReviewPanel(r,d,null),/Run debrief/);
+});
