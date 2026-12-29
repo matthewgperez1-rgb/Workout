@@ -216,3 +216,30 @@ import "./cloud.test.mjs";
 import './intervals.test.mjs';
 
 import './workspace.test.mjs';
+
+test('Garmin matching is same-day, type-specific, source-aware, and excludes used identities',async()=>{
+ const {candidates,deviceLink,linkFits}=await import('../modules/device-match.mjs');
+ const date='2031-02-11', row={id:'i9999001',date,type:'Run',source:'GARMIN_CONNECT',elapsedSeconds:2187,distanceM:4242,averageHR:137};
+ const other={...row,id:'i9999002'},strength={...row,id:'i9999003',type:'WeightTraining'},notGarmin={...row,id:'i9999004',source:'STRAVA'},wrongDay={...row,id:'i9999005',date:'2031-02-12'},ride={...row,id:'i9999006',type:'Ride'};
+ const snapshot={activities:{status:'ok',rows:[row,other,strength,notGarmin,wrongDay,ride,row]}},d=fresh();
+ assert.deepEqual(candidates(d,snapshot,date,'run').map(x=>x.id),[row.id,other.id]);
+ assert.deepEqual(candidates(d,snapshot,date,'lift').map(x=>x.id),[strength.id]);
+ assert.deepEqual(candidates(d,snapshot,date,'cardio').map(x=>x.id),[ride.id]);
+ d.runs.push({id:'fictional-run',deviceActivity:deviceLink(row)});
+ assert.deepEqual(candidates(d,snapshot,date,'run').map(x=>x.id),[other.id]);
+ assert.equal(candidates(d,snapshot,date,'run','fictional-run').length,2);
+ assert.equal(candidates(d,{activities:{status:'unavailable',rows:[row]}},date,'run').length,0);
+ assert.equal(linkFits(deviceLink(row),'2031-02-12','run'),false);
+ assert.equal(linkFits(deviceLink(row),date,'lift'),false);
+});
+test('Garmin prefill uses elapsed time, not moving time, and preserves manual measurements',async()=>{
+ const {deviceLink,prefillDevice,picker}=await import('../modules/device-match.mjs');
+ const row={id:'i9999998',date:'2031-03-02',type:'Run',source:'GARMIN',elapsedSeconds:1967,movingSeconds:1600,distanceM:4828.032,averageHR:123};
+ const link=deviceLink(row),original={minutes:'',seconds:'0',distance:'',avgHR:'',notes:'Fictional notes',effort:'5'};
+ assert.deepEqual(prefillDevice(original,link,'run'),{...original,minutes:'32',seconds:'47',distance:'3',avgHR:'123'});
+ assert.deepEqual(prefillDevice({...original,minutes:'29',seconds:'6',distance:'2.7',avgHR:'118'},link,'run'),{...original,minutes:'29',seconds:'6',distance:'2.7',avgHR:'118'});
+ const missing=deviceLink({...row,elapsedSeconds:null,averageHR:null,distanceM:null});
+ assert.deepEqual(prefillDevice(original,missing,'run'),original);
+ assert.equal(prefillDevice(original,deviceLink({...row,type:'Ride'}),'cardio','km').type,'Cycling');
+ assert.match(picker({data:fresh(),snapshot:{activities:{status:'ok',rows:[row,{...row,id:'i9999999'}]}},date:row.date,kind:'run',connected:true}),/Choose Garmin activity/);
+});

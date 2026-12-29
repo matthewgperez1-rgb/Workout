@@ -188,3 +188,17 @@ test('unified activity launcher routes by type without logging duplicates',async
 });
 
 for(const width of [360,390,430])test(`History readings shortcut has breathing room at ${width}px`,async()=>{const {page,context,errors}=await newPage(width);await nav(page,'History');const shortcut=await page.getByRole('button',{name:'Daily readings',exact:true}).boundingBox();const first=await page.locator('.history-group').first().boundingBox();assert.ok(shortcut&&first&&first.y-(shortcut.y+shortcut.height)>=15,'Expected at least 15px below Daily readings');assert.ok(first.x>=0&&first.x+first.width<=width+1);await noErrors(errors);await context.close();});
+
+test('linked Garmin activity is visible and removable without altering manual run data',async()=>{
+ const d=fresh();const date='2026-10-12';
+ d.runs=[{id:'fictional-linked-run',date,distance:2.71,minutes:34,seconds:17,avgHR:119,notes:'Fictional fixture only',runType:'Easy',deviceActivity:{id:'i9999900',date,type:'Run',source:'Garmin',elapsedSeconds:2061,movingSeconds:1931,averageHR:117,distanceM:4351}}];
+ const {page,context,errors}=await newPage(390,d);
+ await nav(page,'History');await page.locator('.history-group[data-kind="run"]>summary').click();await page.locator('.history-entry>summary').click();assert.match(await page.locator('.device-history').innerText(),/Garmin linked/);
+ await page.getByRole('button',{name:'Correct entry',exact:true}).click();
+ assert.ok(await page.getByText('Garmin activity linked',{exact:true}).isVisible());
+ await page.getByRole('button',{name:'Remove link',exact:true}).click();
+ assert.equal(await page.locator('#r-distance').inputValue(),'2.71');
+ await page.getByRole('button',{name:'Save corrections',exact:true}).click();
+ const saved=(await storage(page)).runs[0];assert.equal(saved.deviceActivity,null);assert.equal(saved.distance,2.71);assert.equal(saved.minutes,34);assert.equal(saved.avgHR,119);assert.equal(saved.notes,'Fictional fixture only');
+ await noErrors(errors);await context.close();
+});

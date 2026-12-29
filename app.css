@@ -317,3 +317,17 @@ body{background:var(--bg);font-size:14px}
 
 /* Keep the History shortcut visually separate from the first accordion. */
 .button[data-action="readings"] + .history-groups{margin-top:var(--space-md)}
+
+/* Device suggestions are local to the activity editor. */
+#device-match:empty{display:none}
+.device-match{margin:0 0 var(--space-md);border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:12px}
+.device-match>summary{cursor:pointer;font-weight:650;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px}
+.device-match>summary small{color:var(--muted);font-weight:400;white-space:nowrap}
+.device-match-list{display:grid;gap:8px}
+.device-match-row,.device-match.linked{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.device-match-row{padding-top:10px;border-top:1px solid var(--line)}
+.device-match-row>div,.device-match.linked>div{min-width:0;flex:1}
+.device-match strong{font-size:13px;overflow-wrap:anywhere}
+.device-match p{font-size:11px;margin-top:3px}
+.device-match .button{flex-shrink:0}
+.device-history{margin:8px 0}
