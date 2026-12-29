@@ -1,4 +1,4 @@
-Current update: **6.3.0** adds APEX Cloud private account sync with offline recording and conflict recovery. See [APEX Cloud setup](docs/APEX-CLOUD.md).
+Current update: **6.4.0** adds an optional read-only Intervals.icu connection and one Sync now for cloud records and app updates. See [APEX Cloud setup](docs/APEX-CLOUD.md).
 
 Current update: **3.2.1** adds optional Sunday active recovery and seven stretching routines under Mobility. Existing history and lifting/running schedules are retained.
 
