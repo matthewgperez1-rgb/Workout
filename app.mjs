@@ -13,6 +13,8 @@ import {catalog,profile,measurementFor,mobility,unitLabel,slug} from './modules/
 import {priorExercise,completedSets} from './modules/analytics.mjs';
 import {RestTimer} from './modules/timer.mjs';
 import {GitBackup} from './modules/backup.mjs';
+import {CloudSync} from './modules/cloud.mjs';
+import {CLOUD_URL,CLOUD_KEY} from './modules/cloud-config.mjs';
 import {esc,icon,btn,field,select} from './modules/ui.mjs';
 import {loadText,loggingMode,supersetNext,debrief} from './modules/training.mjs';
 import {views} from './modules/views.mjs';
@@ -21,8 +23,21 @@ let zone=localStorage.getItem('training-log-timezone')||'Device local';
 const today=()=>localDate(new Date(),zone==='Device local'?undefined:zone);
 const state={page:'today',selected:today(),weekShift:0,activeLift:null,activeMobility:0,session:null,editRunId:null,editCardioId:null,query:'',group:'All',equipment:'All',libraryMode:null,onlyMatching:true,exercise:null,trendExercise:null,runTrendType:'All',runMetric:'Distance',openExercise:null,standalone:matchMedia('(display-mode: standalone)').matches||!!navigator.standalone,offlineReady:false,updateReady:false};
 let dialogAction=null,toastJob=null,swRegistration=null,lastToday=today(),editProtected=new Set();
-function context(){return {...state,data:store.data,store,timer,backup,today:today()};}
-function savedStatus(){const el=document.querySelector('#save-state');if(el){el.innerHTML=`<i class="save-dot ${store.error?'error':''}"></i>${store.error?'Not saved':navigator.onLine?'Saved locally':'Saved offline'}`;el.title=store.error||'Records saved on this browser. See Settings for backup status.';}const status=document.querySelector('#sync-status');if(status)status.textContent=backup.status;}
+let cloudClient=null;
+try{if(globalThis.supabase)cloudClient=globalThis.supabase.createClient(CLOUD_URL,CLOUD_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}});}catch{}
+let cloudUI='';
+const cloud=new CloudSync(store,cloudClient,{
+ canApply:()=>!['lift','run','cardio','routine','exercise'].includes(state.page)&&!document.querySelector('dialog[open]'),
+ onApplied:()=>render({keepScroll:true}),
+ onChange:()=>{
+  savedStatus();
+  const marker=String(cloud.connected)+':'+(cloud.signature||'');
+  if(marker!==cloudUI){cloudUI=marker;if(state.page==='settings'&&!document.querySelector('dialog[open]'))render({keepScroll:true});}
+ }
+});
+
+function context(){return {...state,data:store.data,store,timer,backup,cloud,today:today()};}
+function savedStatus(){const el=document.querySelector('#save-state');if(el){el.innerHTML=`<i class="save-dot ${store.error?'error':''}"></i>${store.error?'Not saved':navigator.onLine?'Saved locally':'Saved offline'}`;el.title=store.error||'Records saved on this browser. See Settings for backup status.';}const status=document.querySelector('#sync-status');if(status)status.textContent=backup.status;const c=document.querySelector('#cloud-status');if(c)c.textContent=cloud.status;const last=document.querySelector('#cloud-last');if(last)last.textContent=cloud.lastAt?'Last cloud sync: '+new Date(cloud.lastAt).toLocaleString():'No cloud sync confirmed on this device';if(el&&cloud.status==='Cloud up to date'&&navigator.onLine&&!store.error)el.innerHTML='<i class="save-dot"></i>Cloud synced';}
 function toast(message){document.getElementById('toast')?.remove();const el=document.createElement('div');el.id='toast';el.className='toast';el.setAttribute('role','status');el.textContent=message;document.body.append(el);clearTimeout(toastJob);toastJob=setTimeout(()=>el.remove(),4500);}
 function save(){const ok=store.save();savedStatus();if(!ok)toast(store.error||'Records could not be saved. Export a backup.');return ok;}
 function clock(){const e=document.querySelector('#clock');if(e)e.textContent=new Intl.DateTimeFormat('en-US',{...(zone==='Device local'?{}:{timeZone:zone}),hour:'numeric',minute:'2-digit'}).format(new Date());}
@@ -107,7 +122,7 @@ function advance(l,el,checked){
 }
 function daily(date){
  const map=readings(),row=map[date]||{};
- modal('Daily readings',`<p class="note">This device only · ${Object.keys(map).length} days</p>
+ modal('Daily readings',`<p class="note">${cloud.connected?'Cloud sync enabled':'This device only'} · ${Object.keys(map).length} days</p>
  ${field('Date','reading-date',date,'date')}
  <div class="reading-grid">${metrics.map(([k,label,max])=>field(label,'reading-'+k,row[k],'number','min="0" max="'+max+'" step="any" inputmode="decimal"')).join('')}</div>
  <p id="reading-status" role="status"></p>
@@ -139,7 +154,7 @@ function daily(date){
  function persist(next){
   if(Object.keys(next).length)localStorage.setItem(key,JSON.stringify({format:key,rows:Object.values(next)}));
   else localStorage.removeItem(key);
-  render({keepScroll:true});
+  if(cloud.connected)cloud.message('Local readings pending');cloud.queue();render({keepScroll:true});
  }
  const d=document.querySelector('#dialog');
  d.querySelector('#reading-date').onchange=e=>{if(validDate(e.target.value))daily(e.target.value);else e.target.value=date;};
@@ -219,6 +234,12 @@ const actions={
  'edit-history':b=>{if(b.dataset.kind==='cardio'){state.editCardioId=b.dataset.id;state.selected=store.data.cardio.find(r=>r.id===b.dataset.id).date;state.page='cardio';}else if(b.dataset.kind==='lift'){state.activeLift=b.dataset.id;const l=activeLog();if(l.finished&&!protectEdit('lift',l,'Correct completed lift'))return;state.selected=l.date;state.openExercise=null;state.page='lift';}else{state.editRunId=b.dataset.id;state.session=null;state.selected=store.data.runs.find(r=>r.id===b.dataset.id).date;state.page='run';}render();},
  export:()=>exportJSON(store.blocked?localStorage.getItem(KEY):store.data),import:()=>document.getElementById('jsonfile').click(),'original-export':()=>exportJSON(localStorage.getItem('training-log-pre-v3'),'training-log-original.json'),'recovery-export':b=>exportJSON(JSON.parse(localStorage.getItem('training-log-recovery')||'[]')[+b.dataset.index].data,'training-log-recovery.json'),
  connect:async()=>{await backup.connect(document.getElementById('repo').value.trim(),document.getElementById('token').value.trim(),document.getElementById('auto-backup').checked);document.getElementById('token').value='';render();toast('Connected · This session');},disconnect:()=>{backup.disconnect();render();},backup:async()=>{await backup.sync();render();},restore:async()=>{await backup.restore();render();},conflict:b=>conflictDialog(+b.dataset.index),measurement:()=>measurementDialog(),'measurement-edit':b=>measurementDialog(b.dataset.id),'profile-edit':profileDialog,'exercise-setup':b=>exerciseSetup(+b.dataset.e),'pair-exercise':b=>pairDialog(+b.dataset.e),'repeat-previous':b=>repeatPrevious(+b.dataset.e),'exercise-status':b=>exerciseStatus(+b.dataset.e),'session-review':()=>{const l=activeLog();modal('Workout debrief',(hasBlocks(l)?summary(l).map(b=>`<p>Block ${b.block} · ${b.completed}/${b.rounds} rounds${b.partial?' · '+b.partial+' partial':''}</p>`).join('')+btn('Export day','export-now','button primary full'):'')+debrief(l,store.data)+btn('Done','modal-close','button primary full'));},
+ 'cloud-auth':async b=>{const e=document.getElementById('cloud-email'),p=document.getElementById('cloud-password');if(!e.reportValidity()||!p.reportValidity())return;const email=e.value.trim(),password=p.value;p.value='';await cloud.authenticate(email,password,b.dataset.mode==='signup');render({keepScroll:true});},
+ 'cloud-sync':async()=>{await cloud.sync();render({keepScroll:true});},
+ 'cloud-signout':async()=>{await cloud.signOut();render({keepScroll:true});},
+ 'cloud-resolve':async b=>{const choice=b.dataset.choice;if(!['local','cloud'].includes(choice)||!cloud.conflicts.length)return;const sig=cloud.signature;modal('Confirm conflicting edits','<p>Use '+(choice==='cloud'?'cloud':'this device')+' versions only for the conflicting records. Unrelated changes are kept. A local recovery copy and previous cloud revision are retained.</p>'+btn('Confirm & sync','cloud-confirm','button primary full'),async(a,d)=>{if(a.dataset.action!=='cloud-confirm')return;d.close();await cloud.sync(choice,sig);render({keepScroll:true});});},
+ 'cloud-recovery-training':()=>{const r=cloud.recovery();if(r)exportJSON(r.payload.training,'APEX-cloud-recovery-training.json');},
+ 'cloud-recovery-readings':()=>{const r=cloud.recovery();if(r)exportJSON({format:key,rows:Object.values(r.payload.readings)},'APEX-cloud-recovery-readings.json');},
  'app-update':async()=>{if(!('serviceWorker' in navigator))return toast('Updates are not supported in this browser.');const reg=swRegistration||await navigator.serviceWorker.getRegistration('./');if(!reg)return toast('Update service is not ready. Reopen the app while online.');if(reg.waiting){reg.waiting.postMessage({type:'ACTIVATE_UPDATE'});return;}await reg.update();if(reg.waiting){reg.waiting.postMessage({type:'ACTIVATE_UPDATE'});return;}toast('Checked · Reopen to refresh');}
 };
 app.addEventListener('click',async e=>{const b=e.target.closest('[data-action]');if(!b||b.disabled)return;try{await actions[b.dataset.action]?.(b);}catch(err){toast(err.message);}});
@@ -244,10 +265,11 @@ app.addEventListener('submit',e=>{if(e.target.id==='run-form'){e.preventDefault(
 async function handleImport(file){if(!file)return;try{if(file.size>20*1024*1024)throw Error('Backup exceeds the 20 MB import limit.');const incoming=JSON.parse(await file.text());validateData(incoming);const preview=mergeData(store.data,incoming);modal('Import & merge',`<p>${preview.added} new records · ${preview.conflicts} conflicts to review. Current records remain unless you resolve a conflict explicitly.</p><p class="note">A recovery copy is saved before merging.</p>${btn('Merge records','import-confirm','button primary full')}`,(b,d)=>{if(b.dataset.action==='import-confirm'){if(store.blocked){const raw=localStorage.getItem(KEY);localStorage.setItem('training-log-pre-v3',raw);store.blocked=false;}const result=store.import(incoming);d.close();render();toast(`Merged ${result.added} records${result.conflicts?' · review conflicts in Settings':''}.`);}});}catch(e){toast(e.message);}}
 function tickTimer(){const finished=timer.tick();if(finished){navigator.vibrate?.([80,50,80]);toast(state.clockTitle&&state.clockTitle!=='Rest'?'Interval complete.':'Rest complete.');}const title=document.getElementById('clock-title');if(title)title.textContent=state.clockTitle||'Rest';const e=document.getElementById('timer-value');if(e)e.textContent=`${Math.floor(timer.seconds()/60)}:${pad(timer.seconds()%60)}`;const b=document.getElementById('timer-toggle');if(b)b.innerHTML=icon(timer.until?'pause':'play')+(timer.until?'Pause':timer.seconds()===0?'Restart':'Start');}
 backup.listen=savedStatus;
-window.addEventListener('online',()=>{savedStatus();if(backup.token&&backup.auto)backup.sync();});window.addEventListener('offline',savedStatus);
+window.addEventListener('online',()=>{savedStatus();if(backup.token&&backup.auto)backup.sync();cloud.queue(100);});window.addEventListener('offline',()=>{savedStatus();if(cloud.connected)cloud.message('Offline · changes stay on this device');});
 window.addEventListener('storage',e=>{if(e.key===KEY&&e.newValue){try{const merge=mergeData(store.data,JSON.parse(e.newValue));store.data=merge.data;store.lastRaw=e.newValue;if(state.page!=='lift'&&state.page!=='run')render();else toast('Records changed in another tab; both versions are retained.');}catch{toast('Another tab contains invalid records; your current records remain.');}}});
-window.addEventListener('pageshow',()=>tickTimer());document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')tickTimer();});
+window.addEventListener('pageshow',()=>{tickTimer();cloud.queue(100);});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){tickTimer();cloud.queue(100);}});setInterval(()=>{if(document.visibilityState==='visible'&&cloud.connected&&!cloud.busy)cloud.sync();},60000);
 setInterval(()=>{if(state.page==='run')pacerTick();tickTimer();clock();const date=today();if(date!==lastToday){if(state.selected===lastToday&&['today','plan'].includes(state.page)){state.selected=date;render();}lastToday=date;}},1000);
-render();
+render();cloud.init();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js').then(async r=>{swRegistration=r;state.offlineReady=!!r.active;if(r.waiting){state.updateReady=true;savedStatus();}r.addEventListener('updatefound',()=>{r.installing?.addEventListener('statechange',()=>{if(r.waiting&&navigator.serviceWorker.controller){state.updateReady=true;toast('App update ready. Apply it in Settings after finishing your session.');}});});await navigator.serviceWorker.ready;state.offlineReady=true;}).catch(()=>toast('Offline installation is unavailable in this browser.'));let reloading=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!reloading){reloading=true;location.reload();}});}
+
 

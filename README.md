@@ -1,3 +1,5 @@
+Current update: **6.3.0** adds APEX Cloud private account sync with offline recording and conflict recovery. See [APEX Cloud setup](docs/APEX-CLOUD.md).
+
 Current update: **3.2.1** adds optional Sunday active recovery and seven stretching routines under Mobility. Existing history and lifting/running schedules are retained.
 
 Current update: **3.2.0**. See [3.2 release notes](docs/RELEASE-3.2.md) for the PPLPP split, PFT pull-up focus, and exact planned run-part logging. Existing schema-2 records are retained.
@@ -44,4 +46,5 @@ Production uses buildless ES modules and one coherent stylesheet. modules/ conta
 - `node scripts/build.mjs` emits the complete production dist/.
 
 GitHub QA checks the review branch and main. Pages publishes the exact tested main commit. QA artifacts include mobile browser captures at 360/390/430px. See docs/design/DECISIONS.md and docs/RELEASE-QA.md for design intent and verification limits. Passing automation does not establish physical iPhone or human gym-session acceptance.
+
 
