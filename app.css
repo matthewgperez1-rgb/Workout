@@ -376,3 +376,30 @@ html[data-theme="light"] .button.primary{background:#087961;color:#fff;border-co
 
 /* Stronger contrast for small colored text on tinted surfaces. */
 html[data-theme="light"]{--orange:#075e4c;--lime:#075e4c;--blue:#1d5088;--violet:#59348a}html[data-theme="light"] .pill.orange{color:#064c3d;background:#e1eee8;border-color:#bed8cd}html[data-theme="light"] .pill.lime{color:#064c3d;background:#e1eee8;border-color:#bed8cd}
+
+
+/* 7.1 · quiet active lifting, short completion feedback */
+.lift-finish-area{display:grid;gap:12px;margin-top:20px}
+.lift-finish-area .flow-panel,.lift-finish-area .session-options{margin:0}
+.lift-finish-actions{display:grid;gap:4px;margin-top:2px}
+.lift-finish-actions .primary{min-height:52px}
+.lift-finish-actions .button.text{min-height:42px;color:var(--muted)}
+.workout-tools{border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.workout-tools>summary,.block-note-disclosure>summary,.finish-notes>summary{padding:12px 14px;font-weight:650;cursor:pointer;color:var(--muted);list-style:none}
+.workout-tools>summary::-webkit-details-marker,.block-note-disclosure>summary::-webkit-details-marker,.finish-notes>summary::-webkit-details-marker{display:none}
+.workout-tools>summary::after,.block-note-disclosure>summary::after,.finish-notes>summary::after{content:'+';float:right;color:var(--muted)}
+.workout-tools[open]>summary::after,.block-note-disclosure[open]>summary::after,.finish-notes[open]>summary::after{content:'−'}
+.workout-tools-content{padding:0 14px 14px;display:grid;gap:12px}
+.workout-tools-content .lift-export{margin:0}
+.block-note-disclosure{border-top:1px solid var(--line);margin:8px 0}
+.block-note-disclosure .field{margin:0 0 8px}
+.finish-summary{padding:12px 14px;border-radius:12px;background:var(--surface-2);margin:0 0 16px}
+.finish-summary p{margin:4px 0 0}
+.finish-feedback{display:grid;gap:12px}
+.finish-feedback h3{margin:0 0 2px}
+.finish-feedback .field{margin:0}
+.finish-feedback .effort-scale{margin:-7px 0 0}
+.finish-notes{border:1px solid var(--line);border-radius:12px}
+.finish-notes .field{padding:0 12px 12px}
+.finish-dialog-actions{display:grid;gap:4px;margin-top:18px}
+.finish-dialog-actions .button{min-height:44px}

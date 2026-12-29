@@ -1,4 +1,5 @@
 # Training Log: repository state
+See [7.1 workout completion](sessions/2026-12-29-chatgpt-workout-completion.md) for streamlined active lifting and completion workflow.
 See [7.0 appearance and January run revision](sessions/2026-12-29-chatgpt-daylight-running.md) for scope and candidate verification.
 See [6.9 run stage experience candidate](sessions/2026-12-29-chatgpt-run-stage-experience.md) for scope, test evidence and pending external-calendar parity.
 See [6.2.1 installed icon refresh](sessions/2026-12-27-chatgpt-apex-icon.md).
