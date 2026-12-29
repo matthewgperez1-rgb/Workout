@@ -48,3 +48,6 @@ Production uses buildless ES modules and one coherent stylesheet. modules/ conta
 GitHub QA checks the review branch and main. Pages publishes the exact tested main commit. QA artifacts include mobile browser captures at 360/390/430px. See docs/design/DECISIONS.md and docs/RELEASE-QA.md for design intent and verification limits. Passing automation does not establish physical iPhone or human gym-session acceptance.
 
 
+
+### 6.6 — Daily recovery and activity launcher
+Today shows the selected day's available Intervals.icu sleep (hours/minutes), resting HR and HRV without substituting values from earlier dates. Recovery shows a compact recent-readings table; raw or optional manual readings are behind a disclosure. The single Log activity menu supports planned strength, unplanned strength via the exercise library, run, cardio and mobility. Same-day device activities are read-only and never counted as completed APEX workouts automatically. No AI API or data migration.

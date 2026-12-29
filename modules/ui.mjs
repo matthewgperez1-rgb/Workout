@@ -24,6 +24,7 @@ const paths={
  shield:'<path d="m12 3 8 3v6c0 4-4 7-8 9-4-2-8-5-8-9V6zM8 12l3 3 5-6"/>',
  search:'<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/>',
  edit:'<path d="m16 3 5 5-12 12-6 1 1-6zM13 6l5 5"/>',
+ heart:'<path d="M20.8 8.6c0 4.2-8.8 10.2-8.8 10.2S3.2 12.8 3.2 8.6a4.5 4.5 0 0 1 8.8-1.3 4.5 4.5 0 0 1 8.8 1.3z"/><path d="M5 12h4l2-3 2 5 2-2h4"/>',
  recovery:'<path d="M19 4a9 9 0 1 0 1 15A8 8 0 0 1 19 4z"/>',
  shoulder:'<path d="M4 20V9c0-4 5-5 8-5s8 1 8 5v11M8 9l4 3 4-3"/><circle cx="6" cy="9" r="3"/>',
  spine:'<path d="M8 3c8 6-8 12 0 18M16 3c-8 6 8 12 0 18M8 7h8m-8 5h8m-8 5h8"/>',

@@ -38,14 +38,14 @@ const cloud=new CloudSync(store,cloudClient,{
  }
 });
 
-const intervals=new IntervalsSync(cloudClient,()=>cloud.session?.user?.id,()=>{if(['settings','progress','plan'].includes(state.page)&&!document.querySelector('dialog[open]')&&!['intervals-key','cloud-email','cloud-password','token'].includes(document.activeElement?.id))render({keepScroll:true});});
+const intervals=new IntervalsSync(cloudClient,()=>cloud.session?.user?.id,()=>{if(['today','settings','progress','plan'].includes(state.page)&&!document.querySelector('dialog[open]')&&!['intervals-key','cloud-email','cloud-password','token'].includes(document.activeElement?.id))render({keepScroll:true});});
 function context(){return {...state,data:store.data,store,timer,backup,cloud,intervals,today:today()};}
 function savedStatus(){const el=document.querySelector('#save-state');if(el){el.innerHTML=`<i class="save-dot ${store.error?'error':''}"></i>${store.error?'Not saved':navigator.onLine?'Saved locally':'Saved offline'}`;el.title=store.error||'Records saved on this browser. See Settings for backup status.';}const status=document.querySelector('#sync-status');if(status)status.textContent=backup.status;const c=document.querySelector('#cloud-status');if(c)c.textContent=cloud.status;const last=document.querySelector('#cloud-last');if(last)last.textContent=cloud.lastAt?'Last cloud sync: '+new Date(cloud.lastAt).toLocaleString():'No cloud sync confirmed on this device';if(el&&cloud.status==='Cloud up to date'&&navigator.onLine&&!store.error)el.innerHTML='<i class="save-dot"></i>Cloud synced';}
 function toast(message){document.getElementById('toast')?.remove();const el=document.createElement('div');el.id='toast';el.className='toast';el.setAttribute('role','status');el.textContent=message;document.body.append(el);clearTimeout(toastJob);toastJob=setTimeout(()=>el.remove(),4500);}
 function save(){const ok=store.save();savedStatus();if(!ok)toast(store.error||'Records could not be saved. Export a backup.');return ok;}
 function clock(){const e=document.querySelector('#clock');if(e)e.textContent=new Intl.DateTimeFormat('en-US',{...(zone==='Device local'?{}:{timeZone:zone}),hour:'numeric',minute:'2-digit'}).format(new Date());}
 function render({keepScroll=false}={}){const y=scrollY,disclosures=new Map(lastRenderPage===state.page?[...app.querySelectorAll('details[data-disclosure]')].map(d=>[d.dataset.disclosure,d.open]):[]),navPage=({session:state.sessionFrom||'plan',routine:'library',exercise:'library',mobility:'library',lift:state.workoutFrom||'today',run:state.workoutFrom||'today',cardio:state.workoutFrom||'today'})[state.page]||state.page;lastRenderPage=state.page;const nav=[['today','Today'],['plan','Plan'],['history','History'],['progress','Progress'],['library','Library']];app.innerHTML=`<div class="shell"><header class="top"><div class="brand"><img src="./apex-icon.svg" width="34" height="34" alt=""><div><span>APEX</span><span class="save-state" id="save-state"></span></div></div><div class="top-tools">${['lift','run'].includes(state.page)?'<span id="clock" class="quiet"></span>':''}${btn(icon('settings'),'nav','icon-button','data-page="settings" aria-label="Settings"')}</div></header><main id="main" class="main" tabindex="-1">${store.error?`<div class="save-banner" role="alert">${esc(store.error)} ${btn('Export records','export','button text compact')}</div>`:''}${views[state.page]?.(context())||views.today(context())}</main><nav class="bottom" aria-label="Main navigation">${nav.map(([id,label])=>`<button data-action="nav" data-main-nav="1" data-page="${id}" class="${navPage===id?'active':''}" ${navPage===id?'aria-current="page"':''}>${icon(id)}<span>${label}</span></button>`).join('')}</nav></div>`;for(const d of app.querySelectorAll('details[data-disclosure]'))if(disclosures.has(d.dataset.disclosure))d.open=disclosures.get(d.dataset.disclosure);savedStatus();clock();if(state.page==='lift'&&app.querySelector('.block-board'))tickTimer();if(state.page==='run'){restoreRunDraft();pacerTick();}if(keepScroll)scrollTo(0,y);else scrollTo(0,0);}
-function go(page){if(page!=='history')state.lastRunId=null;state.page=page;if(page!=='library'&&page!=='exercise')state.libraryMode=null;if(page==='today')state.session=null;render();if(['settings','progress','plan'].includes(page))intervals.refresh(today());}
+function go(page){if(page!=='history')state.lastRunId=null;state.page=page;if(page!=='library'&&page!=='exercise')state.libraryMode=null;if(page==='today')state.session=null;render();if(['today','settings','progress','plan'].includes(page))intervals.refresh(today());}
 function protectEdit(kind,r,reason){const k=kind+':'+r.id;if(editProtected.has(k))return true;if(!store.audit(kind,r,reason)){toast(store.error);return false;}editProtected.add(k);r.revisedAt=stamp();return true;}
 function activeLog(){return store.data.lifts.find(l=>l.id===state.activeLift);}
 function findPlan(kind,date,source){return scheduleAt(store.data,kind,date).find(p=>p.source===source);}
@@ -209,7 +209,24 @@ async function checkAppUpdate(){
  }catch{toast('App version check unavailable · records remain saved');}
  return false;
 }
+function logActivity(){
+ const date=state.selected,planned=scheduleAt(store.data,'lift',date);
+ const option=(name,sub,action,ico,attrs='')=>btn(icon(ico)+'<span><strong>'+esc(name)+'</strong><small>'+esc(sub)+'</small></span>'+icon('chevron'),action,'activity-choice',attrs);
+ modal('Log activity',`<p class="activity-date">${esc(pretty(date,{weekday:'long',month:'short',day:'numeric'}))}</p><div class="activity-choices">${planned.map(p=>option(p.info.name,logFor(store.data,p)?.finished?'Review scheduled strength':logFor(store.data,p)?'Resume scheduled strength':'Scheduled strength','choose-lift','lift',`data-source="${esc(p.source)}"`)).join('')}${option('Strength','Build an unplanned workout','choose-free-lift','lift')}${option('Run','Time, distance or planned intervals','choose-run','run')}${option('Cardio','Cycling, walking, rowing & more','choose-cardio','timer')}${option('Mobility & stretching','Choose a recovery routine','choose-mobility','mobility')}</div>`,(b,d)=>{
+  const action=b.dataset.action;d.close();
+  if(action==='choose-lift')return startLift(date,b.dataset.source);
+  if(action==='choose-free-lift'){
+   let l=store.data.lifts.find(x=>x.date===date&&x.session==='Unplanned strength'&&!x.finished&&!x.planId);
+   if(!l){l={id:uid(),date,session:'Unplanned strength',created:stamp(),updated:stamp(),finished:false,logMode:date<today()?'backfill':'live',stages:{warmup:[],cooldown:[]},notes:'',exercises:[]};store.data.lifts.push(l);if(!save()){store.data.lifts=store.data.lifts.filter(x=>x.id!==l.id);return;}}
+   state.workoutFrom='today';state.session=null;state.activeLift=l.id;resetBoard(l);state.openExercise=null;state.page='lift';if(!l.exercises.length)chooseLibrary(null);else render();return;
+  }
+  if(action==='choose-run')return actions['run-free']();
+  if(action==='choose-cardio')return actions['cardio-new']();
+  if(action==='choose-mobility')return go('mobility');
+ });
+}
 const actions={
+ 'log-activity':logActivity,'open-recovery':()=>{state.progressFocus='Recovery';go('progress');},
  'readings':b=>daily(b.dataset.date||today()),
  'ai-review':b=>aiReview(b.dataset.date||state.selected),
  'pace-toggle':()=>pacerTick('toggle'),'pace-reset':()=>{if(confirm('Reset this running clock? Your logged results stay saved.'))pacerTick('reset');},
