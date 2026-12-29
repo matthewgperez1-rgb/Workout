@@ -1,0 +1,17 @@
+{
+  "name": "cloud-sdk",
+  "version": "1.0.0",
+  "description": "Pinned Supabase client SDK for APEX offline PWA",
+  "main": "index.js",
+  "scripts": {
+    "vendor": "cp node_modules/@supabase/supabase-js/dist/umd/supabase.js ../../modules/vendor/supabase.js && cp node_modules/@supabase/supabase-js/LICENSE ../../modules/vendor/supabase-LICENSE.txt"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@supabase/supabase-js": "2.121.0"
+  },
+  "private": true
+}

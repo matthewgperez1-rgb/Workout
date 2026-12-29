@@ -208,3 +208,7 @@ test('APEX Home Screen icons use fresh URLs and retain installed identity',async
  assert.match(build,/apple-touch-icon\.png/);
  assert.ok(html.includes('./apex-icon.svg'));assert.ok(sw.includes('./apex-icon.svg'));
 });
+
+
+// Cloud synchronization regression coverage.
+import "./cloud.test.mjs";
