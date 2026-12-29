@@ -331,3 +331,32 @@ body{background:var(--bg);font-size:14px}
 .device-match p{font-size:11px;margin-top:3px}
 .device-match .button{flex-shrink:0}
 .device-history{margin:8px 0}
+
+/* Coaching reviews: keep the result, evidence and next step on one screen. */
+.run-coaching .panel-header,.weekly-coaching .panel-header{margin-bottom:14px}
+.run-coaching h2{font-size:23px}
+.review-metric-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:0 0 14px}
+.review-metric{min-width:0;padding:10px 8px;border:1px solid var(--line);border-radius:12px;background:#10232d}
+.review-metric>span{display:block;color:var(--muted);font-size:11px;line-height:1.3}
+.review-metric strong{display:block;font-family:var(--display);font-size:clamp(15px,4.2vw,21px);line-height:1.2;letter-spacing:-.035em;margin-top:6px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.review-metric small{font:600 9px var(--ui);color:var(--muted);letter-spacing:0}
+.review-findings{display:grid;gap:8px}
+.review-findings p{font-size:13px;line-height:1.55;color:var(--text)}
+.review-takeaway{margin-top:16px;border-left:3px solid #79edda;background:#19363f;border-radius:0 12px 12px 0;padding:12px 13px}
+.review-takeaway h3{font-size:14px;margin-bottom:5px;color:#b8fff0}
+.review-takeaway p{color:var(--text);font-size:13px;line-height:1.5}
+.split-review{margin-top:17px;border-top:1px solid var(--line);padding-top:14px}
+.split-review h3{font-size:16px}
+.split-review-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.split-bars{display:grid;gap:7px}
+.split-bar-row{display:grid;grid-template-columns:62px minmax(0,1fr) 54px;gap:7px;align-items:center;font-size:11px}
+.split-bar-row>span{overflow-wrap:anywhere;color:var(--muted)}
+.split-bar-row>b{text-align:right;font-variant-numeric:tabular-nums}
+.split-bar-track{height:11px;border-radius:6px;background:#27434f;overflow:hidden}
+.split-bar-track i{display:block;height:100%;background:#7bdace;border-radius:6px}
+.run-review-disclosure{margin:12px 0}
+.run-review-disclosure>.run-coaching{margin:8px 0 0;padding:12px}
+.run-coaching .list-row b{text-align:right;font-variant-numeric:tabular-nums}
+.run-coaching .list-row b small{display:block;color:var(--muted);font-weight:400}
+.weekly-coaching{margin-top:16px}
+@media(max-width:380px){.review-metric-grid,.split-review-summary{gap:5px}.review-metric{padding:8px 6px}.review-metric strong{font-size:16px}.run-review-disclosure>.run-coaching{padding:9px}.split-bar-row{grid-template-columns:53px minmax(0,1fr) 48px;gap:5px}}
