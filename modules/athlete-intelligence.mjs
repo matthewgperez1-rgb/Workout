@@ -36,9 +36,10 @@ export function archivedComparison(a,r){
  // Only explicit easy/long labels and outdoor matches; unknown APEX environment remains unknown.
  if(!['Easy','Long'].includes(r.runType)||r.workout?.steps?.filter(s=>!['WARMUP','COOLDOWN','RECOVERY','REST'].includes(s.intensity)).length>1)return null;
  const surface=r.surface||r.environment;if(!['outdoor','indoor'].includes(surface))return null;
- const sample=a.runs.filter(x=>x.date<r.date&&x.date>=plus(r.date,-180)&&x.surface===surface&&x.kind===r.runType.toLowerCase()&&x.distance&&x.elapsed&&Math.abs(mi(x.distance)-Number(r.distance))/Number(r.distance)<=0.2);
+ const candidates=a.runs.filter(x=>x.date<r.date&&x.surface===surface&&x.kind===r.runType.toLowerCase()&&x.distance&&x.elapsed&&Math.abs(mi(x.distance)-Number(r.distance))/Number(r.distance)<=0.2);
+ const recent=candidates.filter(x=>x.date>=plus(r.date,-180));const sample=recent.length>=3?recent:candidates;
  if(sample.length<3)return null;
- return {count:sample.length,pace:median(sample.map(x=>x.elapsed/mi(x.distance))),hr:median(sample.filter(x=>x.hr).map(x=>x.hr))};
+ return {count:sample.length,pace:median(sample.map(x=>x.elapsed/mi(x.distance))),hr:median(sample.filter(x=>x.hr).map(x=>x.hr)),older:recent.length<3,first:sample[0].date,last:sample.at(-1).date};
 }
 export function coachingSignal(data,date,snapshot){
  const from=plus(date,-14),recent=(data.lifts||[]).filter(l=>l.finished&&l.date<date&&l.date>=from),runs=(data.runs||[]).filter(l=>l.date<date&&l.date>=from),cardio=(data.cardio||[]).filter(l=>l.date<date&&l.date>=from);
@@ -81,5 +82,5 @@ export function archiveRunPanel(c,r){
  const a=archivedComparison(c.athlete,r);
  if(!a)return '';
  const current=elapsed(r)/Number(r.distance),d=Math.round(current-a.pace),difference=d===0?'Same recorded session pace':clock(Math.abs(d))+'/mi '+(d<0?'faster':'slower')+' than the historical median';
- return '<section class="panel athlete-panel"><h3>Personal comparison</h3><div class="trend-metrics">'+metric('Historical median pace',clock(a.pace)+'/mi')+metric('Comparable archived runs',String(a.count))+'</div><p>'+esc(difference)+'.</p><p class="note">Matched environment, run type and distance (±20%) in the preceding 180 days; elapsed time includes stops. Conditions and effort can differ. This is context, not a target.</p></section>';
+ return '<section class="panel athlete-panel"><h3>Personal comparison</h3><div class="trend-metrics">'+metric('Historical median pace',clock(a.pace)+'/mi')+metric('Comparable archived runs',String(a.count))+'</div><p>'+esc(difference)+'.</p><p class="note">Matched environment, run type and distance (±20%); recorded '+esc(a.first)+' – '+esc(a.last)+'. '+(a.older?'Older historical context; may not reflect current fitness. ':'Recent historical context. ')+'Elapsed time includes stops. Conditions and effort can differ. This is context, not a target.</p></section>';
 }
