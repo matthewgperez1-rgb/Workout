@@ -212,3 +212,5 @@ test('APEX Home Screen icons use fresh URLs and retain installed identity',async
 
 // Cloud synchronization regression coverage.
 import "./cloud.test.mjs";
+
+import './intervals.test.mjs';
