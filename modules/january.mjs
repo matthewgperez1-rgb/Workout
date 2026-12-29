@@ -34,7 +34,7 @@ const days={
  '01-08':['field','Acceleration + hinge','Jump before fatigue · Stick each landing · No max distance','3 90 jump s','3 75 curl thrust calf','3 75 drag swing sp'],
  '01-11':['legs','Split stance + drag','Weaker leg first · Match clean reps · Run separately','3 120 s','3 75 hinge step a','3 60 drag soleus march'],
  '01-12':['push','Chest pass + pull-ups','Reset between throws · Compare strict sets with Dec 27','3 90 pass p','3 75 i c ch','3 60 ropes u d'],
- '01-13':['skill','Hip control + running mechanics','After pickups · Control rotation · Easy effort','2 30 hips air','2 30 ank march','2 30 pl d'],
+ '01-13':['skill','Hip control + running mechanics','After tempo · Control rotation · Easy effort','2 30 hips air','2 30 ank march','2 30 pl d'],
  '01-14':['pull','Pull strength + ropes','Pull-ups before ropes · Compare bench with Jan 5','3 90 p b','3 75 o h x','3 60 ropes hammer pl'],
  '01-15':['field','Change of direction','Balance before speed · Step instead of bounding if tired','3 90 shuffle bound','3 75 rev curl thrust','3 60 bag calf a'],
  '01-18':['field','Lateral power + carries','Stick each landing before moving · Keep the jog light','3 90 bound','3 75 step curl thrust','3 60 sled suit calf'],
@@ -103,17 +103,17 @@ const runs={
  '12-29':['Cadence checks','Short steps under hips. Note breathing and distance for the January recheck.',cadence()],
  '01-02':['Run / walk durability','Walk on schedule. Keep the final jog as relaxed as the first.',repeat(4,240,60,'Conversational jog · RPE 3–4')],
  '01-07':['Optional recovery jog · form check','Easy only, skip unless the prior run felt comfortable.',[easy(5,'Loose stride')]],
- '01-09':['Steady finish','Keep the opening easy. Hold pace if talking gets difficult.',[easy(12,'Conversational'),[480,'Smooth finish · RPE 4–5']]],
+ '01-09':['Endurance · steady finish','Keep the opening easy. Hold pace if talking gets difficult.',[easy(12,'Conversational'),[480,'Smooth finish · RPE 4–5']]],
  '01-11':['Rhythm blocks','Walk before form breaks. Repeat the same effort after each break.',repeat(3,240,60,'Even rhythm · RPE 3–4')],
- '01-13':['Speed · 4 × 1 minute','Match all four reps. No sprinting. Heavy legs or breathing still hard after recovery? Walk, then finish easy.',repeat(4,60,120,'Controlled pickup · RPE 6'),10,8],
- '01-16':['Broken endurance','Use the walk to reset posture. Compare distance at the same effort.',[easy(9,'Light landing'),[120,'Walk tall','RECOVERY'],easy(9,'Match effort')]],
+ '01-13':['Tempo introduction · 2 × 4 minutes','Run before mobility. Build to a comfortably strong rhythm, not race pace. If legs feel heavy, make both work blocks easy.',repeat(2,240,120,'Controlled tempo · RPE 5–6'),10,8],
+ '01-16':['Endurance · two easy blocks','Use the walk to reset posture. Compare distance at the same effort.',[easy(9,'Light landing'),[120,'Walk tall','RECOVERY'],easy(9,'Match effort')]],
  '01-18':['Recovery waves','After lateral work, keep footfalls quiet. Walk the jog segments if heavy.',repeat(5,120,60,'Light jog · RPE 3')],
  '01-20':['Speed ladder · 1–2–3–2–1','Ease into the longest rep. Finish smooth. If breathing stays high, walk and finish easy.',reps([60,120,180,120,60],120,'Even effort · RPE 6'),9,5],
  '01-21':['Optional recovery jog','Only with fresh legs. Skip if the ladder left any heaviness.',[easy(5,'Loose stride')]],
  '01-23':['Aerobic progression','Lift effort only if your legs feel springy and you can still talk.',[easy(10,'Patient start'),easy(7,'Steady rhythm'),[300,'Controlled finish · RPE 5']]],
  '01-25':['Deload · easy turnover','Relax your hands. Walk as soon as breathing strains.',[easy(5,'Low shoulders'),easy(5,'Quiet landing')]],
  '01-27':['Cadence recheck','Compare the opening sequence with December 29 at the same effort.',[...cadence(),easy(5,'Relax and note effort')]],
- '01-30':['Out and back','Turn at the walk cue. Compare return distance without racing.',[easy(7,'Out'),[60,'Walk · turn around','RECOVERY'],easy(7,'Return')]]
+ '01-30':['Endurance · out and back','Turn at the walk cue. Compare return distance without racing.',[easy(7,'Out'),[60,'Walk · turn around','RECOVERY'],easy(7,'Return')]]
 };
 export function road(d){
  const spec=runs[key(d)];if(!spec)return null;
@@ -121,3 +121,4 @@ export function road(d){
  const steps=[[pre*60,'Walk to jog · Relax shoulders','WARMUP'],...work,[post*60,'Jog to walk · Let breathing settle','COOLDOWN']].map(([durationValue,description,intensity='INTERVAL'])=>({durationType:'TIME',durationValue,description,intensity}));
  return {info:[title,steps.reduce((a,b)=>a+b.durationValue,0)/60,note,'hybrid-'+d],workoutName:title,steps};
 }
+

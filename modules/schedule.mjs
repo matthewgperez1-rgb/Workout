@@ -13,7 +13,7 @@ export function recoveryWeek(date){
  return weeks%(RECOVERY_TRAINING_WEEKS+1)===RECOVERY_TRAINING_WEEKS;
 }
 export const recoveryGuidance='Recovery week: gentle mobility, stretching, relaxed walks or easy cycling only. Skip hard runs, heavy lifting and intervals. Keep everything comfortable and optional.';
-export const runKind=info=>/^Deload/i.test(info?.[0])?'easy':/^Optional recovery/i.test(info?.[0])?'recovery':/^Steady finish|Aerobic progression/i.test(info?.[0])?'progression':/Cadence|Turnover/i.test(info?.[0])?'drills':/threshold|speed|benchmark|re-test|repeats|drop sets|sharpening|pyramid|ladder|fartlek|cruise|\(\d+m/i.test(info?.[0]||'')?'quality':/long/i.test(info?.[0]||'')?'long':'easy';
+export const runKind=info=>/^Deload/i.test(info?.[0])?'easy':/^Optional recovery/i.test(info?.[0])?'recovery':/^Steady finish|Aerobic progression/i.test(info?.[0])?'progression':/Cadence|Turnover/i.test(info?.[0])?'drills':/tempo|threshold|speed|benchmark|re-test|repeats|drop sets|sharpening|pyramid|ladder|fartlek|cruise|\(\d+m/i.test(info?.[0]||'')?'quality':/long|endurance/i.test(info?.[0]||'')?'long':'easy';
 export const recoveryDay=date=>date>='2026-12-27'?false:resetDay(date)||recoveryWeek(date);
 export const recoveryMessage=date=>resetDay(date)?resetGuidance:recoveryGuidance;
 export function scheduleAt(data,kind,date){
@@ -53,4 +53,5 @@ export function moveSession(data,p,target){if(!validDate(target))throw Error('Ch
 const isLower=p=>p.info.focus==='lower'||/^(Lower|Legs)/.test(p.info.name);
 export function warningsAt(data,date){const out=[],lifts=scheduleAt(data,'lift',date),runs=scheduleAt(data,'run',date),lower=lifts.some(isLower),quality=runs.some(p=>runKind(p.info)==='quality');if(recoveryDay(date)&&recoveryWeek(date))out.push(recoveryGuidance);if(lifts.length>1||runs.length>1)out.push('Multiple sessions of the same type. Check that the extra session is intentional.');if(lower&&runs.some(p=>['quality','long'].includes(runKind(p.info))))out.push('Lower-body lifting and a quality or long run share this day. Consider reducing the lift or moving a session.');for(const n of [-1,1]){const other=plus(date,n),rl=scheduleAt(data,'run',other),ll=scheduleAt(data,'lift',other);if((quality&&(rl.some(p=>runKind(p.info)==='quality')||ll.some(isLower)))||(lower&&rl.some(p=>runKind(p.info)==='quality')))out.push('A demanding leg session is scheduled on an adjacent day. Check your recovery before training.');}return [...new Set(out)];}
 export function blockPhase(source){if(source>=start)return {label:phase(source),week:Math.floor((Date.parse(source)-Date.parse('2027-01-04'))/604800000)+1,reduce:false};const week=Math.floor((Date.parse(source+'T12:00:00Z')-Date.parse('2026-10-12T12:00:00Z'))/604800000)+1;return {week,reduce:[4,8,12].includes(week),label:week<1||week>12?'Template':week%4===0?'Reduced volume':week<=4?'Foundation':week<=8?'Build':'Consolidate'};}
+
 

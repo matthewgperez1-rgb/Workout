@@ -214,3 +214,26 @@ test('historical run coaching review shows split evidence and weekly review fits
  await nav(page,'Progress');assert.ok(await page.getByRole('region',{name:'Weekly coaching review'}).isVisible());assert.match(await page.locator('.weekly-coaching').innerText(),/week to date/);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  assert.deepEqual((await storage(page)).runs,d.runs);await noErrors(errors);await context.close();
 });
+
+
+test('APEX plan colors and chronological tempo stage logging on a phone',async()=>{
+ const {page,context,errors}=await newPage(390,null,base,false,'2027-01-13T10:00:00-05:00');
+ await nav(page,'Plan');
+ assert.equal(await page.locator('.run-week').count(),1);
+ await page.locator('.session-card.run[data-date="2027-01-13"]').click();
+ assert.equal(await page.locator('.run-steps .stage-row').count(),6);
+ assert.equal(await page.locator('.run-steps .stage-row.stage-tempo').count(),2);
+ await page.getByRole('button',{name:'Enter Garmin results',exact:true}).click();
+ const stages=page.locator('#planned-parts .planned-part');
+ assert.equal(await stages.count(),6);
+ assert.match(await stages.nth(2).getAttribute('class'),/stage-recovery/);
+ assert.equal(await stages.nth(2).locator('details.stage-recovery').getAttribute('open'),null);
+ await stages.nth(2).locator('summary').first().click();
+ await stages.nth(2).locator('[id^="part-time-"]').fill('2:00');
+ assert.equal(await stages.nth(3).locator('[id^="part-time-"]').inputValue(),'');
+ for(const width of [360,390,430]){
+  await page.setViewportSize({width,height:844});
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ }
+ await noErrors(errors);await context.close();
+});
