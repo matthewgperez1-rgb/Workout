@@ -71,7 +71,7 @@ test('hybrid block keeps calendar exceptions, interval structure and moved runs'
  assert.equal(scheduleAt(d,'lift','2026-12-28').length,1);
  assert.equal(scheduleAt(d,'lift','2027-01-05').length,1);
  const p=scheduleAt(d,'run','2027-01-13')[0];
- assert.equal(expandWorkout(planFor(p.id)).length,10);
+ assert.equal(expandWorkout(planFor(p.id)).length,6);
  moveSession(d,p,'2027-01-14');
  assert.equal(scheduleAt(d,'run','2027-01-13').length,0);
  assert.equal(scheduleAt(d,'run','2027-01-14')[0].id,p.id);
@@ -97,7 +97,7 @@ test('adjusted volume, equipment, week four and clock boundaries',async()=>{
  assert.equal(hybrid('2027-02-23').moves[0][1],2);
  const steps=runAt('2027-01-13').steps;
  assert.equal(intervalAt(steps,599).remaining,1);
- assert.equal(intervalAt(steps,600).remaining,60);
+ assert.equal(intervalAt(steps,600).remaining,240);
  assert.equal(intervalAt(steps,1800),null);
 });
 test('round references preserve gaps, ignore warmups, and avoid cross-unit suggestions',async()=>{
@@ -278,4 +278,27 @@ test('matched schedule duration is identified without inventing split completion
  assert.ok(p);const r={id:'fictional-plan-total-only',date,planId:p.id,runType:'Easy',distance:1.73,minutes:24,seconds:31};d.runs.push(r);
  const a=analyzeRun(r,d);assert.equal(a.stats,null);assert.match(a.lines[0],/Matched scheduled duration/);assert.match(a.lines[1],/Detailed work splits are not available/);
  assert.match(runReviewPanel(r,d,null),/Run debrief/);
+});
+
+
+test('APEX run stage categories, chronological optional recovery and planned minutes',async()=>{
+ const {runCategory,stageStyle,workoutPreview,workoutForm}=await import('../modules/run-ui.mjs');
+ const {planFor,expandWorkout}=await import('../modules/run-logging.mjs');
+ const {runKind}=await import('../modules/schedule.mjs');
+ const id='hybrid-2027-01-13',p=planFor(id),steps=expandWorkout(p);
+ assert.equal(runCategory(p.workoutName).key,'tempo');
+ assert.equal(runKind(p.info),'quality');
+ assert.equal(p.info[1],30);
+ assert.deepEqual(steps.map(s=>stageStyle(s,runCategory(p.workoutName)).key),['warmup','tempo','recovery','tempo','recovery','cooldown']);
+ const markup=workoutForm(id);
+ assert.ok(markup.indexOf('data-part="1"')<markup.indexOf('data-part="2"'));
+ assert.ok(markup.indexOf('data-part="2"')<markup.indexOf('data-part="3"'));
+ assert.match(markup,/stage-recovery/);
+ assert.match(workoutPreview(id),/Workout sequence/);
+ assert.equal(runCategory('6 x 400m').key,'intervals');
+ assert.equal(runCategory('Endurance · out and back').key,'long');
+ assert.equal(runCategory('Optional recovery jog').key,'recovery');
+ const saved={planId:id,title:'Fictional historical workout',steps:[{key:'old',intensity:'INTERVAL',label:'Work 1',durationType:'TIME',durationValue:45,description:'Fictional',actualSeconds:44}]};
+ assert.match(workoutPreview(id,saved),/Fictional/);
+ assert.match(workoutForm(id,saved),/part-time-old/);
 });
