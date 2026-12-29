@@ -1,4 +1,5 @@
 # Training Log: repository state
+See [7.0 appearance and January run revision](sessions/2026-12-29-chatgpt-daylight-running.md) for scope and candidate verification.
 See [6.9 run stage experience candidate](sessions/2026-12-29-chatgpt-run-stage-experience.md) for scope, test evidence and pending external-calendar parity.
 See [6.2.1 installed icon refresh](sessions/2026-12-27-chatgpt-apex-icon.md).
 See [6.2 conditioning blocks](sessions/2026-12-27-wods.md).

@@ -237,3 +237,21 @@ test('APEX plan colors and chronological tempo stage logging on a phone',async()
  }
  await noErrors(errors);await context.close();
 });
+
+test('light appearance is default and dark preference survives reload',async()=>{
+ const {page,context,errors}=await newPage(390,null,base,false,'2027-01-13T10:00:00-05:00');
+ assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
+ await nav(page,'Settings');
+ assert.equal(await page.locator('#apex-theme').inputValue(),'Light');
+ await page.locator('#apex-theme').selectOption('Dark');
+ assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+ await page.reload({waitUntil:'networkidle'});
+ assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
+ await nav(page,'Settings');
+ await page.locator('#apex-theme').selectOption('Light');
+ assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
+ await nav(page,'Plan');await page.locator('.session-card.run[data-date="2027-01-13"]').click();
+ assert.equal(await page.locator('.stage-row.stage-tempo').count(),2);
+ await page.screenshot({path:'qa-output/'+engine+'-light-tempo.png',fullPage:true});
+ await noErrors(errors);await context.close();
+});

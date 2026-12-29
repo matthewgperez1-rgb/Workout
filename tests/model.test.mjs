@@ -302,3 +302,13 @@ test('APEX run stage categories, chronological optional recovery and planned min
  assert.match(workoutPreview(id,saved),/Fictional/);
  assert.match(workoutForm(id,saved),/part-time-old/);
 });
+
+test('revised January run block keeps durations and dates, including optional days',async()=>{
+ const {road}=await import('../modules/january.mjs');
+ const {runCategory}=await import('../modules/run-ui.mjs');
+ const dates=['2026-12-29','2026-12-30','2027-01-02','2027-01-04','2027-01-06','2027-01-07','2027-01-09','2027-01-11','2027-01-13','2027-01-16','2027-01-18','2027-01-20','2027-01-21','2027-01-23','2027-01-25','2027-01-27','2027-01-30'];
+ assert.deepEqual(dates.map(d=>road(d).info[1]),[20,25,30,23,28,15,30,25,30,30,25,33,15,32,20,25,25]);
+ assert.equal(runCategory(road('2027-01-09').workoutName).key,'long');
+ assert.equal(runCategory(road('2027-01-20').workoutName).key,'intervals');
+ assert.equal(runCategory(road('2027-01-13').workoutName).key,'tempo');
+});

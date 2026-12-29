@@ -96,23 +96,22 @@ const reps=(times,rest,cue)=>times.flatMap((s,i)=>[[s,(i+1)+'/'+times.length+' �
 const repeat=(n,s,r,c)=>reps(Array(n).fill(s),r,c);
 const cadence=()=>[easy(4,'Natural rhythm'),...repeat(3,20,40,'Quick light feet · RPE 4'),easy(3,'Stay quiet')];
 const runs={
- '12-30':['Speed rhythm · 6 × 30 seconds','Run before gym. Accelerate smoothly to RPE 6, never sprint; walk or jog 90 seconds between reps. End pickups if form or breathing deteriorates.',repeat(6,30,90,'Smooth pickup · RPE 6'),8,5],
- '01-04':['Easy aerobic + strides','Ease in and keep breathing conversational. Four relaxed strides only if fresh.',[easy(7,'Steady jog'),...repeat(4,15,75,'Relaxed stride · RPE 5')]],
- '01-06':['Speed rhythm · 5 × 1 minute','Run before gym. Start controlled and match each pickup; walk if necessary.',repeat(5,60,120,'Controlled pickup · RPE 6'),8,5],
-
  '12-29':['Cadence checks','Short steps under hips. Note breathing and distance for the January recheck.',cadence()],
- '01-02':['Run / walk durability','Walk on schedule. Keep the final jog as relaxed as the first.',repeat(4,240,60,'Conversational jog · RPE 3–4')],
- '01-07':['Optional recovery jog · form check','Easy only, skip unless the prior run felt comfortable.',[easy(5,'Loose stride')]],
- '01-09':['Endurance · steady finish','Keep the opening easy. Hold pace if talking gets difficult.',[easy(12,'Conversational'),[480,'Smooth finish · RPE 4–5']]],
- '01-11':['Rhythm blocks','Walk before form breaks. Repeat the same effort after each break.',repeat(3,240,60,'Even rhythm · RPE 3–4')],
- '01-13':['Tempo introduction · 2 × 4 minutes','Run before mobility. Build to a comfortably strong rhythm, not race pace. If legs feel heavy, make both work blocks easy.',repeat(2,240,120,'Controlled tempo · RPE 5–6'),10,8],
- '01-16':['Endurance · two easy blocks','Use the walk to reset posture. Compare distance at the same effort.',[easy(9,'Light landing'),[120,'Walk tall','RECOVERY'],easy(9,'Match effort')]],
- '01-18':['Recovery waves','After lateral work, keep footfalls quiet. Walk the jog segments if heavy.',repeat(5,120,60,'Light jog · RPE 3')],
- '01-20':['Speed ladder · 1–2–3–2–1','Ease into the longest rep. Finish smooth. If breathing stays high, walk and finish easy.',reps([60,120,180,120,60],120,'Even effort · RPE 6'),9,5],
- '01-21':['Optional recovery jog','Only with fresh legs. Skip if the ladder left any heaviness.',[easy(5,'Loose stride')]],
- '01-23':['Aerobic progression','Lift effort only if your legs feel springy and you can still talk.',[easy(10,'Patient start'),easy(7,'Steady rhythm'),[300,'Controlled finish · RPE 5']]],
- '01-25':['Deload · easy turnover','Relax your hands. Walk as soon as breathing strains.',[easy(5,'Low shoulders'),easy(5,'Quiet landing')]],
- '01-27':['Cadence recheck','Compare the opening sequence with December 29 at the same effort.',[...cadence(),easy(5,'Relax and note effort')]],
+ '12-30':['Intervals · 6 × 30 seconds','Run before gym. Smooth pickups, not sprints. Stop faster work if form fades.',repeat(6,30,90,'Smooth pickup · RPE 6'),8,5],
+ '01-02':['Endurance · run/walk foundation','Walk deliberately between jogs; finish as relaxed as you start.',repeat(4,240,60,'Conversational jog · RPE 3–4')],
+ '01-04':['Easy + strides · 4 × 15 seconds','Conversational running. Only add the relaxed strides if the legs feel fresh.',[easy(7,'Steady jog'),...repeat(4,15,75,'Relaxed stride · RPE 5')]],
+ '01-06':['Intervals · 5 × 1 minute','Run before gym. Aim for repeatable controlled effort rather than a pace record.',repeat(5,60,120,'Controlled pickup · RPE 6'),8,5],
+ '01-07':['Optional recovery jog · form check','Skip if the previous run left any heaviness. Keep it conversational.',[easy(5,'Loose stride')]],
+ '01-09':['Endurance · steady 20 minutes','Easy aerobic time. Take walk breaks if needed; avoid chasing pace.',[easy(10,'Patient opening'),easy(10,'Even rhythm')]],
+ '01-11':['Easy · 3 × 4 minutes','Reset posture during each walk break; keep both breathing and footfalls relaxed.',repeat(3,240,60,'Conversational jog · RPE 3–4')],
+ '01-13':['Tempo introduction · 2 × 4 minutes','Run before mobility. Comfortably strong, not race pace. Make both work blocks easy if legs feel heavy.',repeat(2,240,120,'Controlled tempo · RPE 5–6'),10,8],
+ '01-16':['Endurance · 2 × 9 minutes','Keep an even conversational rhythm; one brief walk reset. Shorten if discomfort builds.',[easy(9,'Easy endurance'),[120,'Walk tall','RECOVERY'],easy(9,'Match effort')]],
+ '01-18':['Recovery waves · 5 × 2 minutes','Easy only after lateral work; walk instead if legs are heavy.',repeat(5,120,60,'Light jog · RPE 3')],
+ '01-20':['Intervals · 1–2–3–2–1 ladder','Run first; manage the longest pickup and finish smoothly. Walk the recoveries if needed.',reps([60,120,180,120,60],120,'Even effort · RPE 6'),9,5],
+ '01-21':['Optional recovery jog','Skip unless fresh after the ladder.',[easy(5,'Loose stride')]],
+ '01-23':['Endurance · controlled progression','Finish slightly stronger only if relaxed and still able to speak. Otherwise stay easy.',[easy(10,'Patient start'),easy(7,'Steady rhythm'),[300,'Controlled finish · RPE 5']]],
+ '01-25':['Deload · easy turnover','Keep this intentionally low effort. Walk as needed.',[easy(5,'Low shoulders'),easy(5,'Quiet landing')]],
+ '01-27':['Technique · cadence recheck','Compare the opening sequence with December 29 at the same effort, not maximum pace.',[...cadence(),easy(5,'Relax and note effort')]],
  '01-30':['Endurance · out and back','Turn at the walk cue. Compare return distance without racing.',[easy(7,'Out'),[60,'Walk · turn around','RECOVERY'],easy(7,'Return')]]
 };
 export function road(d){
