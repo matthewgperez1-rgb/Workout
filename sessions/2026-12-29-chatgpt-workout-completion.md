@@ -1,0 +1,6 @@
+# APEX 7.1 — Workout completion
+
+2026-12-29 US Eastern. Base 5d41e5fbf4439df0f1b049e9d87e21748ce3855a; branch feat/workout-finish-flow. Coordination claim 8198974164. 7.0 live verified by production job 52606924814.
+- Active lift screen: single completion action, optional cooldown, save/exit. Feedback moves into compact completion dialog; optional effort/limiter/notes and skip preserve existing data. Partial work is explicitly identified; no unchecked sets marked complete. Cancellation leaves draft and existing feedback intact. History provides existing debrief and sharing; draft sharing remains in Workout options. Block notes are collapsed. Editing mode and logging mode remain accessible.
+- Calendar reconciliation: user explicitly approved earlier 16 future workout changes. Intervals confirmed 16 updates, zero creates/deletes; read-back matched all 16 dates/names and original durations. No athlete readings, event identifiers or credentials committed.
+- Local syntax PASS, 87/87 unit/domain tests PASS. Updated browser checks cover cancellation, skip, saved feedback, correction, partial sets, spacing and export. Mobile CI NOT RUN locally; candidate requires both engines before merge.

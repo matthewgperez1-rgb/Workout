@@ -54,18 +54,25 @@ test('hybrid day preserves notes and actual sets, offers an offline technique im
  const {page,context,errors}=await newPage(390,null,base,false,'2026-12-27T10:00:00-05:00');
  await page.locator('[data-action="lift"]').first().click();
  await page.locator('[data-field="done"]').first().evaluate(e=>e.click());
- await page.locator('#lift-notes').fill('review sample');
  await page.reload();
  await page.locator('[data-action="lift"]').first().click();
- await page.locator('.lift-export>summary').click();await page.locator('[data-action="review"]').first().click();
+ await page.locator('[data-key="B"]').first().click();
+ await page.locator('[data-name="Pallof press"]').first().click();
+ assert.ok(await page.locator('dialog .pose').isVisible());
+ await page.locator('dialog [data-action="modal-close"]').first().click();
+ await page.locator('[data-action="finish-lift"]').click();
+ await page.locator('.finish-notes>summary').click();
+ await page.locator('#lift-notes').fill('review sample');
+ await page.locator('[data-action="finish-save"]').click();
+ await page.locator('.history-group[data-kind="lift"]>summary').click();
+ await page.locator('.history-entry>summary').click();
+ await page.locator('.history-share>summary').click();
+ await page.locator('.history-detail [data-action="review"]').first().click();
  const report=JSON.parse(await page.locator('dialog textarea').inputValue());
  assert.equal(report.lifts[0].notes,'review sample');
  assert.equal(report.lifts[0].exercises[0].sets.length,1);
  assert.equal(report.lifts[0].exercises[1].sets.length,0);
  await page.locator('dialog [data-action="modal-close"]').first().click();
- await page.locator('[data-key="B"]').first().click();
- await page.locator('[data-name="Pallof press"]').first().click();
- assert.ok(await page.locator('dialog .pose').isVisible());
  await noErrors(errors);await context.close();
 });
 test('blocks progress by round, time conditioning and preserve partial work',async()=>{
@@ -77,6 +84,7 @@ test('blocks progress by round, time conditioning and preserve partial work',asy
  const next=async()=>at('.movement.focus input[type=checkbox]').click();
  for(let i=0;i<6;i++)await next();
  assert.equal(await at('.movement').count(),3);
+ await at('.block-note-disclosure>summary').click();
  await at('[data-block-note]').fill('grip fatigue');
  await next();
  assert.equal(await at('.movement.logged').count(),1);
@@ -87,9 +95,10 @@ test('blocks progress by round, time conditioning and preserve partial work',asy
  assert.ok((await at('#timer-toggle').innerText()).includes('Pause'));
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  await page.screenshot({path:'qa-output/'+engine+'-blocks.png',fullPage:true});
- await at('[data-action="wrap-up"]').click();
- assert.match(await at('dialog').innerText(),/Block B · 0\/3 rounds · 1 partial/);
- await at('[data-action="confirm-early"]').click();
+ await at('[data-action="finish-lift"]').click();
+ assert.match(await at('dialog').innerText(),/7 of .* sets recorded/);
+ assert.match(await at('dialog').innerText(),/Only checked sets count/);
+ await at('[data-action="finish-skip"]').click();
  const log=(await storage(page)).lifts[0];
  assert.equal(log.finished,true);
  assert.equal(log.blockNotes.B,'grip fatigue');
@@ -105,8 +114,18 @@ test('adjust preview, start a Quick session, save effort and restore after reloa
  await pick('[data-action=apply]').click();
  await pick('[data-action=lift]').first().click();
  assert.match(await pick('.round-panel h2').innerText(),/Block A/);
+ assert.equal(await pick('#effort').count(),0);
+ assert.equal(await pick('#limiter').count(),0);
+ await pick('.movement.focus input[type=checkbox]').click();
+ await pick('[data-action="finish-lift"]').click();
+ await pick('#effort').selectOption('7');
+ await pick('#limiter').selectOption('Grip');
+ await page.getByRole('button',{name:'Back to workout',exact:true}).click();
+ assert.equal((await storage(page)).lifts[0].finished,false);
+ await pick('[data-action="finish-lift"]').click();
  await pick('#limiter').selectOption('Grip');
  await pick('#effort').selectOption('7');
+ await pick('[data-action="finish-save"]').click();
  await page.reload();
  const log=(await storage(page)).lifts[0];
  assert.equal(log.effort,'7');assert.equal(log.limiter,'Grip');
@@ -157,7 +176,7 @@ test('January phone spacing, mobility and ladder cues',async()=>{
  await page.locator('[data-stage="warmup"]').first().check();
  for(const width of [360,390,402,430]){
   await page.setViewportSize({width,height:844});
-  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&document.querySelector('.lift-export').getBoundingClientRect().top-document.querySelector('[data-action="finish-lift"]').getBoundingClientRect().bottom>=12));
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&document.querySelector('.workout-tools').getBoundingClientRect().top-document.querySelector('[data-action="finish-lift"]').getBoundingClientRect().bottom>=12));
  }
  await noErrors(errors);await context.close();
 });
@@ -253,5 +272,36 @@ test('light appearance is default and dark preference survives reload',async()=>
  await nav(page,'Plan');await page.locator('.session-card.run[data-date="2027-01-13"]').click();
  assert.equal(await page.locator('.stage-row.stage-tempo').count(),2);
  await page.screenshot({path:'qa-output/'+engine+'-light-tempo.png',fullPage:true});
+ await noErrors(errors);await context.close();
+});
+
+
+test('completion feedback is optional and corrections retain prior ratings on skip',async()=>{
+ const {page,context,errors}=await newPage(360,null,base,false,'2027-01-13T10:00:00-05:00');
+ await page.locator('[data-action="lift"]').first().click();
+ assert.equal(await page.locator('[data-action="finish-lift"]').count(),1);
+ assert.equal(await page.locator('#effort').count(),0);
+ assert.equal(await page.locator('#lift-notes').count(),0);
+ assert.equal(await page.locator('.workout-tools').getAttribute('open'),null);
+ await page.locator('[data-action="finish-lift"]').click();
+ assert.equal(await page.locator('dialog').count(),0);
+ await page.locator('.movement.focus input[type=checkbox]').click();
+ await page.locator('[data-action="finish-lift"]').click();
+ await page.locator('#effort').selectOption('6');
+ await page.locator('#limiter').selectOption('Legs / calves');
+ await page.locator('.finish-notes>summary').click();
+ await page.locator('#lift-notes').fill('Synthetic feedback note');
+ assert.ok(await page.evaluate(()=>document.querySelector('dialog').scrollWidth<=document.querySelector('dialog').clientWidth+1));
+ await page.screenshot({path:'qa-output/'+engine+'-finish-feedback.png',fullPage:true});
+ await page.locator('[data-action="finish-save"]').click();
+ let saved=(await storage(page)).lifts[0];assert.equal(saved.finished,true);assert.equal(saved.effort,'6');assert.equal(saved.limiter,'Legs / calves');
+ await page.locator('.history-group[data-kind="lift"]>summary').click();
+ await page.locator('.history-entry>summary').click();
+ await page.getByRole('button',{name:'Correct entry',exact:true}).click();
+ await page.locator('[data-action="finish-lift"]').click();
+ assert.equal(await page.locator('#effort').inputValue(),'6');
+ await page.locator('#effort').selectOption('8');
+ await page.locator('[data-action="finish-skip"]').click();
+ saved=(await storage(page)).lifts[0];assert.equal(saved.effort,'6');assert.equal(saved.notes,'Synthetic feedback note');assert.equal(saved.exercises.flatMap(e=>e.sets).filter(s=>s.done).length,1);
  await noErrors(errors);await context.close();
 });
