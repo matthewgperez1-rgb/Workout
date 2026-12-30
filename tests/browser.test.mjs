@@ -331,6 +331,9 @@ test('private athlete history imports locally, survives reload and never enters 
 test('mobile settings stay compact and light/dark input text remains legible',async()=>{
  const {page,context,errors}=await newPage(390,null,base,false,'2027-01-13T10:00:00-05:00');
  await nav(page,'Settings');
+ assert.doesNotMatch(await page.locator('meta[name=viewport]').getAttribute('content'),/user-scalable=no/);
+ await page.addInitScript(()=>Object.defineProperty(navigator,'standalone',{value:true,configurable:true}));
+ await page.reload({waitUntil:'networkidle'});await nav(page,'Settings');
  assert.match(await page.locator('meta[name=viewport]').getAttribute('content'),/maximum-scale=1,user-scalable=no/);
  assert.ok(await page.locator('#apex-theme').isVisible());
  for(const id of ['profile','archive','records','preferences'])assert.equal(await page.locator('details[data-disclosure="settings-'+id+'"]').getAttribute('open'),null);
