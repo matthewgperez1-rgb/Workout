@@ -362,3 +362,7 @@ test('adaptive coach surfaces discomfort language as a check-in, not a diagnosis
  const a=adaptiveDecision(d,date);assert.equal(a.decision.id,'note-check');assert.equal(a.proposal,null);
  d.lifts[0].notes='No pain today';assert.equal(adaptiveDecision(d,date).decision.id,'baseline');
 });
+
+import {limiterValues,limiterFields,hasLimiter} from '../modules/feedback.mjs';
+test('multi-limiter feedback preserves legacy values, removes contradictory None, and leaves missing unknown',()=>{assert.deepEqual(limiterValues({limiter:'Grip'}),['Grip']);assert.deepEqual(limiterValues({}),[]);assert.deepEqual(limiterFields(['None','Time','Grip','Grip']),{limiter:'Time',limiters:['Time','Grip']});assert.equal(hasLimiter({limiter:'None',limiters:['Time','Grip']},'Grip'),true);assert.equal(hasLimiter({limiter:'None',limiters:[]},'None'),false);const d=old();Object.assign(d.lifts[0],limiterFields(['Time','Grip']));assert.deepEqual(normalize(d).lifts[0].limiters,['Time','Grip']);});
+test('adaptive coach uses every selected limiter and discomfort takes precedence',async()=>{const {adaptiveDecision}=await import('../modules/adaptive-coach.mjs');const d=fresh(),date='2027-01-14';d.lifts=['2027-01-11','2027-01-13'].map((date,i)=>({id:'multi'+i,date,finished:true,effort:6,exercises:[],...limiterFields(['Time','Grip'])}));assert.equal(adaptiveDecision(d,date).decision.id,'grip');d.lifts[1].limiters.push('Discomfort');assert.equal(adaptiveDecision(d,date).decision.id,'discomfort');assert.equal(adaptiveDecision(d,date).proposal,null);});
