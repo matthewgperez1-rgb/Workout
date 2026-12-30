@@ -55,6 +55,7 @@ export function adaptiveDecision(data,date,snapshot=null){
  const recent=coachingRecords(data,date),last3=recent.filter(r=>r.date>=plus(date,-2)),last7=recent.filter(r=>r.date>=plus(date,-6));
  const ratings=recent.filter(r=>rating(r)!==null),hardDays=days(last3.filter(r=>rating(r)>=8));
  const grip=recent.filter(r=>limiter(r)==='grip'),discomfort=last3.filter(r=>limiter(r)==='discomfort');
+ const concern=last3.find(r=>{const note=[r.notes,...Object.values(r.blockNotes||{})].filter(x=>typeof x==='string').join(' ').toLowerCase().replace(/\b(?:no|without) (?:any )?pain\b|\bpain[- ]free\b|\bnot hurting\b/g,'');return /\b(?:pain|painful|hurts?|hurting|numbness|numb|tingling)\b/.test(note);});
  const hardEasy=last7.filter(r=>r.kind==='run'&&['easy','long'].includes(String(r.runType||'').toLowerCase())&&rating(r)>=7);
  const time=last7.filter(r=>limiter(r)==='time');
  const recovery=recoveryContext(snapshot,date)||[];
@@ -70,13 +71,14 @@ export function adaptiveDecision(data,date,snapshot=null){
  if(discomfort.length)add('discomfort','Protect the uncomfortable movement','Use only pain-free movement. Do not add load or intensity while discomfort persists; seek appropriate assessment if it is persistent or worsening.',[days(discomfort)+' recent training day(s) with Discomfort selected as the limiter.'],plans[0]);
  if(signals.length>=2)add('recovery','Reduce the next hard session','Consider a shorter lift with controlled effort. If the next run is a quality session, keep it easy or defer it if you still feel fatigued.',evidence,nextLift||nextRun,nextLift?'short':null);
  else if(hardDays>=2)add('hard-days','Keep the next session controlled','Avoid stacking another hard finisher. Consider a shorter lift; keep easy running conversational.',[hardDays+' of the last 3 calendar days contained a logged effort of 8/10 or higher.',...evidence],nextLift||nextRun,nextLift?'short':null);
+ if(concern&&!discomfort.length)add('note-check','Check recent discomfort mentioned in your notes','A recent note contains discomfort-related language. Confirm how the movement feels today; avoid painful movements and do not increase load based on this note alone. If symptoms persist or worsen, seek appropriate assessment.',[dateLabel(concern.date)+': a completed-session note mentions discomfort; wording is not a diagnosis or confirmation that symptoms persist.'],plans[0]);
  if(days(grip)>=2)add('grip','Prioritize pull-ups over grip fatigue','Keep clean pull-up work early, allow full rest and reduce carry volume if needed. Do not increase pulling load while grip is limiting performance.',[days(grip)+' separate dates with Grip selected in the last 14 days.'],gripLift||nextLift,gripLift?'grip':null);
  if(hardEasy.length>=1)add('easy-run','Protect aerobic running','On the next easy or long run, use conversational effort and walk breaks if needed instead of chasing a faster pace.',hardEasy.slice(0,2).map(r=>dateLabel(r.date)+': '+r.runType+' run, effort '+rating(r)+'/10.'),plans.find(p=>p.kind==='run'&&['easy','long'].includes(runKind(p.info)))||nextRun);
  if(days(time)>=2)add('time','Fit training into available time','Use a shorter session when time is tight, rather than rushing rests or marking skipped sets complete.',[days(time)+' separate dates with Time selected in the last 7 days.'],nextLift,nextLift?'short':null);
  if(!rules.length&&signals.length===1)add('one-signal','Check one recovery signal','One metric differs from your baseline. Check how you feel; keep the plan unchanged unless fatigue or another signal supports a change.',evidence,plans[0]);
  if(!rules.length&&pulls.length>=2){
   const a=pulls[0],b=pulls.find(x=>x.date!==a.date&&x.name===a.name&&x.sets.length===a.sets.length);
-  if(b&&a.effort!=null&&b.effort!=null&&a.effort<=7&&b.effort<=7&&['none',''].includes(a.limiter)&&['none',''].includes(b.limiter)&&a.sets.every((r,i)=>r>=b.sets[i])){
+  if(b&&a.effort!=null&&b.effort!=null&&a.effort<=7&&b.effort<=7&&a.limiter==='none'&&b.limiter==='none'&&a.sets.every((r,i)=>r>=b.sets[i])){
    add('pull-progress','Repeatable pull-up work','If fresh and form remains clean, consider one extra rep in one round only. Otherwise repeat the last working sets. This is not a max-rep test.',[dateLabel(b.date)+': '+b.sets.join(' / ')+' at session effort '+b.effort+'/10.',dateLabel(a.date)+': '+a.sets.join(' / ')+' at session effort '+a.effort+'/10.'],plans.find(p=>p.kind==='lift'&&p.info.moves.some(m=>/pull-up/i.test(m[0]))));
   }
  }
