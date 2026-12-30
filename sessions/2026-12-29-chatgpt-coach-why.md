@@ -1,0 +1,5 @@
+# APEX 8.0.3 — Shorten coaching evidence
+- Actor: ChatGPT. Base fac5d25bf1c63779d90248683658234327b526c7; branch fix/coach-why-copy. Room cutoff 8208961338; claim 8209764621. Reviewed AGENTS, STATUS, recent sessions, current coach, working agreement, open PR search.
+- User screenshot confirmed prior release and showed excessive copy when Why was expanded. Shorten all evidence to natural language, remove repetitive boilerplate and coverage counts from display, hide irrelevant session links for generic check-ins, keep other genuine signals separately collapsible. Decision thresholds, records, and approval unchanged; cache/version 8.0.3.
+- PASS: syntax and 8 targeted model tests including note-specific statement, no irrelevant link or boilerplate. Mobile browser CI pending; physical device not tested; independent review not performed.
+- Next: merge after green CI, verify deployment.
