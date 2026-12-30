@@ -348,3 +348,23 @@ test('mobile settings stay compact and light/dark input text remains legible',as
  assert.ok(await page.locator('#apex-theme').isVisible());
  await noErrors(errors);await context.close();
 });
+
+
+test('adaptive coach previews a specific local adjustment without writing until confirmation',async()=>{
+ const seed=fresh();seed.lifts=['2027-01-10','2027-01-12'].map((date,i)=>({id:'fictional-grip-'+i,date,session:'Fictional prior session',finished:true,effort:'6',limiter:'Grip',exercises:[]}));
+ const {page,context,errors}=await newPage(390,seed,base,false,'2027-01-14T10:00:00-05:00');
+ const card=page.getByRole('region',{name:'Adaptive coaching'});
+ assert.match(await card.innerText(),/Prioritize pull-ups over grip fatigue/);
+ await card.locator('summary').click();assert.match(await card.innerText(),/2 separate dates/);
+ const before=await storage(page);
+ await card.getByRole('button',{name:'Preview adjustment'}).click();
+ assert.match(await page.locator('#dialog').innerText(),/sets/);
+ await page.getByRole('button',{name:'Keep original plan'}).click();
+ assert.deepEqual((await storage(page)).overrides,before.overrides);
+ await card.getByRole('button',{name:'Preview adjustment'}).click();
+ await page.getByRole('button',{name:'Apply to APEX plan'}).click();
+ const after=await storage(page);assert.deepEqual(after.lifts,before.lifts);
+ assert.deepEqual(after.runs,before.runs);assert.deepEqual(after.moves,before.moves);
+ assert.ok(Object.values(after.overrides).some(p=>p.moves.some(m=>/carry/i.test(m[0])&&m[1]===1)));
+ await noErrors(errors);await context.close();
+});
