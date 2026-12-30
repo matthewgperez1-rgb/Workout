@@ -354,3 +354,11 @@ test('pull-up progression is conditional on repeated comparable clean-work logs;
  assert.equal(adaptiveDecision(d,date).decision.id,'pull-progress');
  d.lifts[1].exercises[0].sets[0].reps=63;assert.equal(adaptiveDecision(d,date).decision.id,'hold');
 });
+
+
+test('adaptive coach surfaces discomfort language as a check-in, not a diagnosis or automatic adjustment',async()=>{
+ const {adaptiveDecision}=await import('../modules/adaptive-coach.mjs');const d=fresh(),date='2027-01-14';
+ d.lifts=[{id:'note',date:'2027-01-13',finished:true,effort:6,limiter:'Time',notes:'My hand was hurting yesterday',exercises:[]}];
+ const a=adaptiveDecision(d,date);assert.equal(a.decision.id,'note-check');assert.equal(a.proposal,null);
+ d.lifts[0].notes='No pain today';assert.equal(adaptiveDecision(d,date).decision.id,'baseline');
+});
