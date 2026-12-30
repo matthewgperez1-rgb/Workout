@@ -360,8 +360,13 @@ test('adaptive coach previews a specific local adjustment without writing until 
  const seed=fresh();seed.lifts=['2027-01-10','2027-01-12'].map((date,i)=>({id:'fictional-grip-'+i,date,session:'Fictional prior session',finished:true,effort:'6',limiter:'Grip',exercises:[]}));
  const {page,context,errors}=await newPage(390,seed,base,false,'2027-01-14T10:00:00-05:00');
  const card=page.getByRole('region',{name:'Adaptive coaching'});
- assert.match(await card.innerText(),/Prioritize pull-ups over grip fatigue/);
- await card.locator('summary').click();assert.match(await card.innerText(),/2 separate dates/);
+ assert.match(await card.innerText(),/Keep pull-ups first/);
+ assert.equal(await card.locator('.coach-card-details').getAttribute('open'),null);
+ await card.locator('.coach-toggle').click();
+ assert.ok(await card.locator('.coach-card-content').isVisible());
+ await card.locator('.coach-toggle').click();assert.equal(await card.locator('.coach-card-content').isVisible(),false);
+ await card.locator('.coach-toggle').click();
+ await card.locator('[data-disclosure="coach-evidence"]>summary').click();assert.match(await card.innerText(),/2 separate dates/);
  const before=await storage(page);
  await card.getByRole('button',{name:'Preview adjustment'}).click();
  assert.match(await page.locator('#dialog').innerText(),/sets/);
