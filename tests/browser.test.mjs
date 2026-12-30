@@ -366,7 +366,7 @@ test('adaptive coach previews a specific local adjustment without writing until 
  assert.ok(await card.locator('.coach-card-content').isVisible());
  await card.locator('.coach-toggle').click();assert.equal(await card.locator('.coach-card-content').isVisible(),false);
  await card.locator('.coach-toggle').click();
- await card.locator('[data-disclosure="coach-evidence"]>summary').click();assert.match(await card.innerText(),/2 separate dates/);
+ await card.locator('[data-disclosure="coach-evidence"]>summary').click();assert.match(await card.innerText(),/Grip limited you on 2 days/);
  const before=await storage(page);
  await card.getByRole('button',{name:'Preview adjustment'}).click();
  assert.match(await page.locator('#dialog').innerText(),/sets/);
