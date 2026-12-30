@@ -311,6 +311,7 @@ test('private athlete history imports locally, survives reload and never enters 
  const {page,context,errors}=await newPage(390,seed,base,false,'2026-10-12T10:00:00-04:00');
  const archive={schema:'apex-athlete-v1',runs:[{id:'run-test-1',date:'2026-09-03',surface:'outdoor',distance:5000,elapsed:1600,kind:'easy'}],bests:[],goals:{runSeconds:1500,pullups:15}};
  await nav(page,'Settings');
+ await page.locator('details[data-disclosure="settings-archive"]>summary').click();
  await page.locator('#athlete-file').setInputFiles({name:'athlete-test.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(archive))});
  await page.getByRole('button',{name:'Import history',exact:true}).click();
  assert.match(await page.locator('main').innerText(),/1 archived running records loaded/);
@@ -339,9 +340,11 @@ test('mobile settings stay compact and light/dark input text remains legible',as
  for(const id of ['profile','archive','records','preferences'])assert.equal(await page.locator('details[data-disclosure="settings-'+id+'"]').getAttribute('open'),null);
  await page.locator('details[data-disclosure="settings-records"]>summary').click();
  assert.ok(await page.getByRole('button',{name:'Export JSON',exact:true}).isVisible());
- const sample=await page.evaluate(()=>{const node=document.createElement('div');node.className='movement';node.innerHTML='<div class="set-row"><input type="number" value="6"></div><div class="field"><textarea>test</textarea></div>';document.querySelector('main').append(node);return [...node.querySelectorAll('input,textarea')].map(x=>({color:getComputedStyle(x).color,bg:getComputedStyle(x).backgroundColor,size:parseFloat(getComputedStyle(x).fontSize)}));});
- for(const field of sample){assert.notEqual(field.color,field.bg);assert.ok(field.size>=16);}
+ const checkInputs=async()=>{const sample=await page.evaluate(()=>{const node=document.createElement('div');node.className='movement';node.innerHTML='<div class="set-row"><input type="number" value="6"></div><div class="field"><textarea>test</textarea></div>';document.querySelector('main').append(node);return [...node.querySelectorAll('input,textarea')].map(x=>({color:getComputedStyle(x).color,bg:getComputedStyle(x).backgroundColor,size:parseFloat(getComputedStyle(x).fontSize)}));});
+ for(const field of sample){assert.notEqual(field.color,field.bg);assert.ok(field.size>=16);}};
+ await checkInputs();
  await page.locator('#apex-theme').selectOption('Dark');
+ await checkInputs();
  assert.ok(await page.locator('#apex-theme').isVisible());
  await noErrors(errors);await context.close();
 });
