@@ -1,3 +1,4 @@
+import {adaptiveDecision} from './modules/adaptive-coach.mjs';
 import {readArchive,saveArchive,validateArchive} from './modules/athlete-intelligence.mjs';
 import {candidates,deviceLink,linkFits,usedActivity,prefillDevice,picker as devicePicker,deviceSummary,activityKind} from './modules/device-match.mjs';
 import {key,metrics,parseRows,readings,line,dayTools,prompt,runLine} from './modules/review.mjs';
@@ -301,6 +302,22 @@ const actions={
  'ai-review':b=>aiReview(b.dataset.date||state.selected),
  'pace-toggle':()=>pacerTick('toggle'),'pace-reset':()=>{if(confirm('Reset this running clock? Your logged results stay saved.'))pacerTick('reset');},
  athlete:()=>profileDialog(),
+ 'coach-preview':()=>{
+ const get=()=>adaptiveDecision(store.data,today(),cloud.connected&&intervals.connected?intervals.snapshot:null);
+ const initial=get(),target=initial.decision.target,proposal=initial.proposal;
+ if(!target||!proposal)return toast('No current lift adjustment to preview.');
+ const fingerprint=JSON.stringify({id:target.id,date:target.date,info:target.info,changes:proposal.changes,reason:initial.decision.id});
+ const rows=proposal.changes.map(x=>'<div class="list-row"><span>'+esc(x.name)+'</span><strong>'+x.before+' → '+x.after+' sets</strong></div>').join('');
+ modal('Preview coach adjustment','<p>'+esc(initial.decision.action)+'</p><h3>'+esc(target.info.name)+' · '+esc(pretty(target.date))+'</h3>'+rows+'<p class="note">Only these set counts and the coaching cue change. The date, movements, weights/repetition targets, completed history and Intervals.icu calendar stay unchanged.</p>'+btn('Apply to APEX plan','coach-confirm','button primary full')+btn('Keep original plan','modal-close','button secondary full'),(button,d)=>{
+  if(button.dataset.action!=='coach-confirm')return;
+  const current=get(),next=current.decision.target,change=current.proposal;
+  if(!next||!change||JSON.stringify({id:next.id,date:next.date,info:next.info,changes:change.changes,reason:current.decision.id})!==fingerprint||logFor(store.data,next))throw Error('Plan or coaching evidence changed. Close and preview the new recommendation.');
+  if(!store.snapshot('Before coach adjustment'))throw Error(store.error);
+  const old=store.data.overrides[next.source];store.data.overrides[next.source]=change.info;
+  if(!save()){if(old===undefined)delete store.data.overrides[next.source];else store.data.overrides[next.source]=old;return;}
+  d.close();render();toast('Coach adjustment applied to APEX plan');
+ });
+ },
  adjust:b=>{
  const {source,date}=b.dataset,p=findPlan('lift',date,source);
  if(!p||logFor(store.data,p))return toast('Edit your active session from the round screen.');
