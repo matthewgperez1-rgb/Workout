@@ -1,3 +1,4 @@
+import {hasLimiter,limiterValues} from './feedback.mjs';
 // APEX adaptive coaching: deterministic, read-only evidence rules. No external AI call.
 // Thresholds are conservative training heuristics, not medical cutoffs.
 import {plus,validDate,pretty} from './dates.mjs';
@@ -7,7 +8,7 @@ import {esc,btn} from './ui.mjs';
 
 const numeric=v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v));
 const rating=r=>numeric(r?.effort)&&Number(r.effort)>=1&&Number(r.effort)<=10?Number(r.effort):null;
-const limiter=r=>String(r?.limiter||'').trim().toLowerCase();
+
 const work=e=>(e?.sets||[]).filter(s=>s.kind!=='warmup');
 const completed=e=>work(e).filter(s=>s.done===true);
 const validRep=s=>numeric(s.reps)&&Number.isInteger(Number(s.reps))&&Number(s.reps)>0&&Number(s.reps)<=50;
@@ -35,7 +36,7 @@ function recentPulls(rows){
  return rows.filter(l=>l.kind==='lift').flatMap(l=>(l.exercises||[]).filter(pull).map(e=>{
   const sets=work(e),done=completed(e);
   if(!sets.length||sets.length!==done.length||!done.every(s=>validRep(s)&&numeric(s.weight)&&Number(s.weight)===0))return null;
-  return {date:l.date,name:e.name,sets:done.map(s=>Number(s.reps)),effort:rating(l),limiter:limiter(l)};
+  return {date:l.date,name:e.name,sets:done.map(s=>Number(s.reps)),effort:rating(l),limiters:limiterValues(l)};
  }).filter(Boolean));
 }
 function nextPlans(data,date){
@@ -54,10 +55,10 @@ export function adjustmentFor(plan,kind){
 export function adaptiveDecision(data,date,snapshot=null){
  const recent=coachingRecords(data,date),last3=recent.filter(r=>r.date>=plus(date,-2)),last7=recent.filter(r=>r.date>=plus(date,-6));
  const ratings=recent.filter(r=>rating(r)!==null),hardDays=days(last3.filter(r=>rating(r)>=8));
- const grip=recent.filter(r=>limiter(r)==='grip'),discomfort=last3.filter(r=>limiter(r)==='discomfort');
+ const grip=recent.filter(r=>hasLimiter(r,'Grip')),discomfort=last3.filter(r=>hasLimiter(r,'Discomfort'));
  const concern=last3.find(r=>{const note=[r.notes,...Object.values(r.blockNotes||{})].filter(x=>typeof x==='string').join(' ').toLowerCase().replace(/\b(?:no|without) (?:any )?pain\b|\bpain[- ]free\b|\bnot hurting\b/g,'');return /\b(?:pain|painful|hurts?|hurting|numbness|numb|tingling)\b/.test(note);});
  const hardEasy=last7.filter(r=>r.kind==='run'&&['easy','long'].includes(String(r.runType||'').toLowerCase())&&rating(r)>=7);
- const time=last7.filter(r=>limiter(r)==='time');
+ const time=last7.filter(r=>hasLimiter(r,'Time'));
  const recovery=recoveryContext(snapshot,date)||[];
  const signals=recovery.filter(m=>m.baseline!=null&&m.samples>=3&&(
   m.key==='sleepSeconds'&&m.value<=m.baseline-3600||
@@ -78,11 +79,11 @@ export function adaptiveDecision(data,date,snapshot=null){
  if(!rules.length&&signals.length===1)add('one-signal','Check one recovery signal','One metric differs from your baseline. Check how you feel; keep the plan unchanged unless fatigue or another signal supports a change.',evidence,plans[0]);
  if(!rules.length&&pulls.length>=2){
   const a=pulls[0],b=pulls.find(x=>x.date!==a.date&&x.name===a.name&&x.sets.length===a.sets.length);
-  if(b&&a.effort!=null&&b.effort!=null&&a.effort<=7&&b.effort<=7&&a.limiter==='none'&&b.limiter==='none'&&a.sets.every((r,i)=>r>=b.sets[i])){
+  if(b&&a.effort!=null&&b.effort!=null&&a.effort<=7&&b.effort<=7&&hasLimiter(a,'None')&&hasLimiter(b,'None')&&a.sets.every((r,i)=>r>=b.sets[i])){
    add('pull-progress','Repeatable pull-up work','If fresh and form remains clean, consider one extra rep in one round only. Otherwise repeat the last working sets. This is not a max-rep test.',[dateLabel(b.date)+': '+b.sets.join(' / ')+' at session effort '+b.effort+'/10.',dateLabel(a.date)+': '+a.sets.join(' / ')+' at session effort '+a.effort+'/10.'],plans.find(p=>p.kind==='lift'&&p.info.moves.some(m=>/pull-up/i.test(m[0]))));
   }
  }
- const decision=rules[0]||{id:ratings.length>=2?'hold':'baseline',title:ratings.length>=2?'Keep the current plan':'Build the coaching baseline',action:ratings.length>=2?'No supported adjustment from the available signals. Keep the planned effort and log how the next session feels.':'Continue the scheduled training and record effort and the main limiter. Missing recovery data is unknown, not a sign of readiness.',why:[],target:plans[0]||null,change:null};
+ const decision=rules[0]||{id:ratings.length>=2?'hold':'baseline',title:ratings.length>=2?'Keep the current plan':'Build the coaching baseline',action:ratings.length>=2?'No supported adjustment from the available signals. Keep the planned effort and log how the next session feels.':'Continue the scheduled training and record effort and the limiting factors. Missing recovery data is unknown, not a sign of readiness.',why:[],target:plans[0]||null,change:null};
  // Never propose a training reduction as an answer to discomfort: the top rule only advises avoiding the movement.
  const proposal=decision.change?adjustmentFor(decision.target,decision.change):null;
  return {date,decision,proposal,secondary:rules.slice(1,3),coverage:{sessions:recent.length,rated:ratings.length,wellness:recovery.length,baseline:recovery.filter(m=>m.baseline!=null).length},pulls:pulls.slice(0,4)};
