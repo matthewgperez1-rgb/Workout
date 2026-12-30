@@ -1,3 +1,4 @@
+import {limiterValues} from './feedback.mjs';
 // Local-only archive; deliberately outside TrainingStore, Git backup and cloud sync.
 import {validDate,plus,elapsed,pace,pretty} from './dates.mjs';
 import {esc,btn} from './ui.mjs';
@@ -44,12 +45,13 @@ export function archivedComparison(a,r){
 export function coachingSignal(data,date,snapshot){
  const from=plus(date,-14),recent=(data.lifts||[]).filter(l=>l.finished&&l.date<date&&l.date>=from),runs=(data.runs||[]).filter(l=>l.date<date&&l.date>=from),cardio=(data.cardio||[]).filter(l=>l.date<date&&l.date>=from);
  const entries=[...recent,...runs,...cardio],rated=entries.filter(l=>finite(Number(l.effort),1,10)),hard=rated.filter(l=>Number(l.effort)>=8);
- const counts=new Map();for(const l of entries){if(typeof l.limiter==='string'&&!['None',''].includes(l.limiter))counts.set(l.limiter,(counts.get(l.limiter)||0)+1);}
+ const counts=new Map();for(const l of entries){for(const value of limiterValues(l))if(value!=='None')counts.set(value,(counts.get(value)||0)+1);}
  const limiter=[...counts].sort((a,b)=>b[1]-a[1])[0];
  const w=recoveryContext(snapshot,date),sleep=w?.find(x=>x.key==='sleepSeconds'),rhr=w?.find(x=>x.key==='restingHR');
  const short=sleep?.baseline!=null&&sleep.value<=sleep.baseline-3600,high=rhr?.baseline!=null&&rhr.value>=rhr.baseline+5;
  let note=null;
- if(short&&high)note='Sleep and resting HR both differ from your recent medians. Check how you feel before adding intensity.';
+ if(entries.some(l=>l.date>=plus(date,-2)&&limiterValues(l).includes('Discomfort')))note='Recent discomfort was reported. Check how the movement feels before adding effort.';
+ else if(short&&high)note='Sleep and resting HR both differ from your recent medians. Check how you feel before adding intensity.';
  else if(limiter?.[1]>=2&&limiter[0]==='Grip')note='Grip was a limiter in '+limiter[1]+' recent sessions. Prioritize clean pull-ups before heavy carries and allow full recovery between sets.';
  else if(limiter?.[1]>=2)note=limiter[0]+' was reported in '+limiter[1]+' recent sessions. Review the next workout and adjust effort if this still affects movement.';
  else if(hard.length>=3)note=hard.length+' recent rated sessions were hard (RPE 8–10). Keep planned easy work easy.';
