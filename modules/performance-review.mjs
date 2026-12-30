@@ -1,3 +1,4 @@
+import {hasLimiter} from './feedback.mjs';
 // Read-only, deterministic coaching. No live model call and no changes to training records.
 import {elapsed,pace,plus,pretty,weekStart} from './dates.mjs';
 import {workoutStats} from './run-logging.mjs';
@@ -96,7 +97,7 @@ export function analyzeWeek(data,date,snapshot=null){
   const lifts=range(data.lifts,a,b).filter(r=>r.finished),runs=range(data.runs,a,b),cardio=range(data.cardio,a,b),mobility=range(data.mobility,a,b).filter(r=>r.completed),miles=runs.map(totals).filter(Boolean).reduce((n,t)=>n+t.miles,0);
   const pulls=lifts.flatMap(l=>l.exercises||[]).filter(e=>/^(?:neutral-grip )?pull-up$/i.test(e.name)&&e.loadBasis!=='assistance').flatMap(e=>e.sets||[]).filter(s=>s.done&&s.kind!=='warmup'&&Number(s.reps)>0).reduce((n,s)=>n+Number(s.reps),0);
   const rated=[...lifts,...runs,...cardio].map(effort).filter(v=>v!=null);
-  return {lifts:lifts.length,runs:runs.length,cardio:cardio.length,mobility:mobility.length,miles,pulls,grip:lifts.filter(l=>l.limiter==='Grip').length,rated:rated.length,hard:rated.filter(v=>v>=8).length};
+  return {lifts:lifts.length,runs:runs.length,cardio:cardio.length,mobility:mobility.length,miles,pulls,grip:lifts.filter(l=>hasLimiter(l,'Grip')).length,rated:rated.length,hard:rated.filter(v=>v>=8).length};
  }
  const current=aggregate(start,date),previous=aggregate(previousStart,previousEnd);
  const lines=[current.runs+' run entries · '+nfmt(current.miles,2)+' miles with totals. Previous equivalent days: '+previous.runs+' runs · '+nfmt(previous.miles,2)+' mi.',current.lifts+' finished lifts · '+current.pulls+' unassisted pull-up reps recorded. Previous equivalent days: '+previous.lifts+' lifts · '+previous.pulls+' pull-up reps.'];
