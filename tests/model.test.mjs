@@ -312,3 +312,45 @@ test('revised January run block keeps durations and dates, including optional da
  assert.equal(runCategory(road('2027-01-20').workoutName).key,'intervals');
  assert.equal(runCategory(road('2027-01-13').workoutName).key,'tempo');
 });
+
+
+test('adaptive coach respects missing data, future and unfinished records, and duplicate devices',async()=>{
+ const {adaptiveDecision,coachingRecords}=await import('../modules/adaptive-coach.mjs');
+ const d=fresh(),date='2027-01-12';
+ d.lifts=[{id:'draft',date,finished:false,effort:10,limiter:'Grip',exercises:[]},{id:'future',date:'2027-01-13',finished:true,effort:10,limiter:'Grip',exercises:[]}];
+ d.runs=[{id:'r',date:'2027-01-10',effort:8,deviceActivity:{id:'test-device'},runType:'Quality'}];
+ d.cardio=[{id:'duplicate',date:'2027-01-10',effort:8,deviceActivity:{id:'test-device'}}];
+ assert.equal(coachingRecords(d,date).length,1);
+ const a=adaptiveDecision(d,date,null);assert.equal(a.decision.id,'baseline');assert.equal(a.coverage.wellness,0);assert.equal(a.proposal,null);
+});
+test('adaptive coach requires corroborated personal recovery signals and preserves all original plan fields',async()=>{
+ const {adaptiveDecision}=await import('../modules/adaptive-coach.mjs');
+ const d=fresh(),date='2027-01-12';
+ const snapshot={wellness:{status:'ok',rows:['2027-01-09','2027-01-10','2027-01-11'].map(date=>({date,sleepSeconds:28800,restingHR:50,hrv:60})).concat({date,sleepSeconds:21600,restingHR:56,hrv:60})}};
+ const original=JSON.stringify(d),a=adaptiveDecision(d,date,snapshot);
+ assert.equal(a.decision.id,'recovery');assert.equal(a.decision.why.length,2);assert.ok(a.proposal);
+ assert.ok(a.proposal.changes.every(x=>x.after<=2&&x.after<x.before));
+ assert.equal(a.proposal.info.name,a.decision.target.info.name);
+ assert.deepEqual(a.proposal.info.moves.map(m=>[m[0],...m.slice(2)]),a.decision.target.info.moves.map(m=>[m[0],...m.slice(2)]));
+ assert.equal(JSON.stringify(d),original);
+ snapshot.wellness.rows.at(-1).restingHR=50;
+ assert.equal(adaptiveDecision(d,date,snapshot).decision.id,'one-signal');
+ snapshot.wellness.rows.splice(0,2);assert.equal(adaptiveDecision(d,date,snapshot).decision.id,'baseline');
+});
+test('adaptive coach distinguishes repeated grip constraint, time, hard days, discomfort and easy-run effort',async()=>{
+ const {adaptiveDecision}=await import('../modules/adaptive-coach.mjs');
+ const d=fresh(),date='2027-01-14',lift=(id,date,limiter,effort=6)=>({id,date,finished:true,effort,limiter,exercises:[]});
+ d.lifts=[lift('a','2027-01-10','Grip'),lift('b','2027-01-12','Grip')];
+ const a=adaptiveDecision(d,date);assert.equal(a.decision.id,'grip');assert.ok(a.proposal?.changes.every(x=>/carry/i.test(x.name)&&x.after===1));
+ d.lifts.push(lift('c','2027-01-13','Discomfort'));assert.equal(adaptiveDecision(d,date).decision.id,'discomfort');assert.equal(adaptiveDecision(d,date).proposal,null);
+ d.lifts=[lift('a','2027-01-12','None',8),lift('b','2027-01-13','None',9)];assert.equal(adaptiveDecision(d,date).decision.id,'hard-days');
+ d.lifts=[lift('a','2027-01-10','Time'),lift('b','2027-01-12','Time')];assert.equal(adaptiveDecision(d,date).decision.id,'time');
+ d.lifts=[];d.runs=[{id:'easy',date:'2027-01-12',runType:'Easy',effort:7}];assert.equal(adaptiveDecision(d,date).decision.id,'easy-run');
+});
+test('pull-up progression is conditional on repeated comparable clean-work logs; outliers do not drive it',async()=>{
+ const {adaptiveDecision}=await import('../modules/adaptive-coach.mjs');
+ const d=fresh(),date='2027-01-14',entry=(id,date,reps)=>({id,date,finished:true,effort:6,limiter:'None',exercises:[{name:'Pull-up',unit:'reps',sets:reps.map(reps=>({done:true,weight:0,reps}))}]});
+ d.lifts=[entry('a','2027-01-10',[5,5,5]),entry('b','2027-01-12',[6,6,6])];
+ assert.equal(adaptiveDecision(d,date).decision.id,'pull-progress');
+ d.lifts[1].exercises[0].sets[0].reps=63;assert.equal(adaptiveDecision(d,date).decision.id,'hold');
+});
