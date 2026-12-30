@@ -442,3 +442,6 @@ html[data-theme="light"] :is(input:not([type=checkbox]):not([type=radio]):not([t
 .adaptive-coach .disclosure-content{display:grid;gap:10px}
 .adaptive-coach ul{padding-inline-start:19px;margin:0;color:var(--text)}
 .adaptive-coach li+li{margin-top:6px}
+
+/* Multi-select workout feedback */
+.limiter-boxes{min-width:0;border:0;margin:12px 0;padding:0;color:var(--text)}.limiter-boxes legend{font-weight:700;margin-bottom:8px;width:100%;padding:0}.limiter-boxes legend small{display:block;color:var(--muted);font-weight:400;font-size:12px;margin-top:2px}.limiter-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.limiter-choice{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--text);cursor:pointer;min-width:0}.limiter-choice input[type=checkbox]{width:20px;height:20px;min-height:20px;margin:0;accent-color:var(--lime)}.limiter-choice span{font-size:13px;overflow-wrap:anywhere}.limiter-choice:has(input:checked){border-color:var(--orange)}.limiter-choice:focus-within{outline:2px solid var(--orange);outline-offset:2px}
