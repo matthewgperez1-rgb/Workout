@@ -69,7 +69,13 @@ export function planned(date){
  const list=parts.flatMap((part,index)=>{
   const [n,rest,...ids]=part.split(' '),letter='ABC'[index];
   return ids.map((id,i)=>{
-   const [exercise,target,tip='',unit='reps']=moves[id];
+   let [exercise,target,tip='',unit='reps']=moves[id];
+   if(date>='2027-01-05'&&date<'2027-01-25'){
+    if(id==='b')tip='Reference 55–65 lb per hand · 1–3 good reps in reserve';
+    if(id==='r')tip='Reference 40–50 lb per hand · pause at ribs; keep grip secure';
+    if(id==='h'||id==='hk')tip='Each side · reference 30–35 lb · no leaning';
+    if(id==='n'){target=4;tip='4–5 strict if fresh · leave two in reserve';}
+   }
    return [exercise,+n,target,0,(wod&&letter==='C'&&i===0?'WOD · '+wod[0]+' | '+wod[1]+' | ':'')+tip,letter+(ids.length>1?i+1:''),ids.length>1?letter:null,+rest,unit];
   });
  });
@@ -83,9 +89,50 @@ export function resetFor(d){
  if(!r)return;
  return [r[0],[['Easy walk','5–10 min'],...r[1].split(' ').map(id=>{const [name,n,tip,unit]=moves[id];return [name,n+(unit==='sec'?' s':' reps')+(tip==='Each side'?' / side':'')];})]];
 }
+// Prep v3 is chosen by the scheduled session date, not the day the log is reopened.
+ // Version 2 logs retain their original checklist and index meanings.
+const prepCycles={
+ push:[
+  {warm:[['Scapular push-up','8 reps'],['Thread the needle','6 / side'],['Light ramp-up sets','2 sets']],cool:['Doorway chest stretch','Overhead triceps stretch','Supported lat stretch']},
+  {warm:[['Kettlebell halo','5 / direction · very light'],['Wall slide','8 reps'],['Light ramp-up sets','2 sets']],cool:['Cross-body shoulder stretch','Doorway chest stretch','Wrist flexor stretch']},
+  {warm:[['Band pull-apart','12 reps'],['Wrist rocks','8 gentle reps'],['Light ramp-up sets','2 sets']],cool:['Overhead triceps stretch','Supported lat stretch','Thoracic open book']}
+ ],
+ pull:[
+  {warm:[['Scapular pull-up','5 controlled reps · feet supported if needed'],['Wrist rocks','8 gentle reps'],['Light ramp-up sets','2 sets']],cool:['Supported lat stretch','Wrist flexor stretch','Cross-body shoulder stretch']},
+  {warm:[['Band pull-apart','12 reps'],['Thread the needle','6 / side'],['Light ramp-up sets','2 sets']],cool:['Doorway chest stretch','Supported lat stretch','Thoracic open book']},
+  {warm:[['Wall slide','8 reps'],['Scapular pull-up','5 easy reps'],['Light ramp-up sets','2 sets']],cool:['Wrist flexor stretch','Cross-body shoulder stretch','Overhead triceps stretch']}
+ ],
+ legs:[
+  {warm:[['Ankle dorsiflexion rocks','8 / side'],['Glute bridge','10 reps'],['Light ramp-up sets','2 sets']],cool:['Hip flexor stretch','Bent-knee calf stretch','Supine figure-four stretch']},
+  {warm:[['90/90 hip transitions','6 / side'],['Supported split squat','6 / side'],['Light ramp-up sets','2 sets']],cool:['Supported quad stretch','Supported hamstring stretch','Straight-knee calf stretch']},
+  {warm:[['Band lateral walk','8 steps / direction'],['Tibialis raise','10 reps'],['Light ramp-up sets','2 sets']],cool:['Seated butterfly stretch','Hip flexor stretch','Bent-knee calf stretch']}
+ ],
+ field:[
+  {warm:[['Supported hip airplane','4 / side'],['Ankle dorsiflexion rocks','8 / side'],['Light ramp-up sets','2 sets']],cool:['Straight-knee calf stretch','Supported quad stretch','Supine figure-four stretch']},
+  {warm:[['Single-leg balance','20 s / side'],['Band lateral walk','8 steps / direction'],['Light ramp-up sets','2 sets']],cool:['Bent-knee calf stretch','Hip flexor stretch','Supported hamstring stretch']},
+  {warm:[['Controlled step-down','5 / side'],['Glute bridge','8 reps'],['Light ramp-up sets','2 sets']],cool:['Supported quad stretch','Seated butterfly stretch','Straight-knee calf stretch']}
+ ],
+ skill:[
+  {warm:[['Cat-cow','6 slow reps'],['Bird dog','6 / side'],['Ankle dorsiflexion rocks','8 / side']],cool:['Bent-knee calf stretch','Thoracic open book','Hip flexor stretch']},
+  {warm:[['90/90 hip transitions','6 / side'],['Tibialis raise','10 reps'],['Dead bug','6 / side']],cool:['Supine figure-four stretch','Straight-knee calf stretch','Supported hamstring stretch']},
+  {warm:[['Supported hip airplane','4 / side'],['Single-leg balance','20 s / side'],['Thread the needle','6 / side']],cool:['Hip flexor stretch','Bent-knee calf stretch','Thoracic open book']}
+ ],
+ full:[
+  {warm:[['Ankle dorsiflexion rocks','8 / side'],['Scapular push-up','8 reps'],['Light ramp-up sets','2 sets']],cool:['Hip flexor stretch','Doorway chest stretch','Supported lat stretch']},
+  {warm:[['Glute bridge','8 reps'],['Wall slide','8 reps'],['Light ramp-up sets','2 sets']],cool:['Supported quad stretch','Cross-body shoulder stretch','Bent-knee calf stretch']},
+  {warm:[['90/90 hip transitions','6 / side'],['Band pull-apart','12 reps'],['Light ramp-up sets','2 sets']],cool:['Supine figure-four stretch','Supported lat stretch','Straight-knee calf stretch']}
+ ]
+};
+const coolDose=n=>n==='Thoracic open book'?'6 slow reps / side':'20–30 s / side';
 export function prep(l){
  const role=l.role||(/lower/i.test(l.session)?'legs':/pull/i.test(l.session)?'pull':'push');
  const lower=['legs','field','skill'].includes(role);
+ if(Number(l.prepVersion)>=3){
+  const day=l.sourceDate||l.date||'2027-01-01',idx=Math.floor(Date.parse(day+'T12:00:00Z')/86400000);
+  const cycle=Number.isFinite(idx)?((idx+Math.floor(idx/7))%3+3)%3:0;
+  const picked=(prepCycles[role]||prepCycles.full)[cycle];
+  return {warmup:[[lower?'Easy walk':'Easy bike','3–5 min'],...picked.warm],cooldown:picked.cool.map(n=>[n,coolDose(n)])};
+ }
  const seq={push:['wall','rot'],pull:['band','wall'],legs:['ank','hips'],field:['air','march','ank'],skill:['rot','hips'],full:['ank','wall','march']}[role]||['wall','rot'];
  const holds=lower?role==='field'?['Straight-knee calf stretch','Supported quad stretch','Hip flexor stretch']:['Hip flexor stretch','Supported hamstring stretch','Supine figure-four stretch']:role==='pull'?['Supported lat stretch','Cross-body shoulder stretch','Doorway chest stretch']:['Doorway chest stretch','Overhead triceps stretch','Cross-body shoulder stretch'];
  return {warmup:[[lower?'Easy walk':'Easy bike','3–5 min'],...seq.map(id=>{let [name,n,tip,unit]=moves[id];return [name,n+(unit==='sec'?' s':' reps')+(tip==='Each side'?' / side':'')]}),...(role==='skill'?[]:[['Light ramp-up sets','2 sets']])],cooldown:holds.map(n=>[n,'20–30 s / side'])};
@@ -120,4 +167,5 @@ export function road(d){
  const steps=[[pre*60,'Walk to jog · Relax shoulders','WARMUP'],...work,[post*60,'Jog to walk · Let breathing settle','COOLDOWN']].map(([durationValue,description,intensity='INTERVAL'])=>({durationType:'TIME',durationValue,description,intensity}));
  return {info:[title,steps.reduce((a,b)=>a+b.durationValue,0)/60,note,'hybrid-'+d],workoutName:title,steps};
 }
+
 

@@ -366,7 +366,7 @@ test('adaptive coach previews a specific local adjustment without writing until 
  assert.ok(await card.locator('.coach-card-content').isVisible());
  await card.locator('.coach-toggle').click();assert.equal(await card.locator('.coach-card-content').isVisible(),false);
  await card.locator('.coach-toggle').click();
- await card.locator('[data-disclosure="coach-evidence"]>summary').click();assert.match(await card.innerText(),/Grip limited you on 2 days/);
+ await card.locator('[data-disclosure="coach-evidence"]>summary').click();assert.match(await card.innerText(),/grip fatigue or a grip limitation on 2 days/i);
  const before=await storage(page);
  await card.getByRole('button',{name:'Preview adjustment'}).click();
  assert.match(await page.locator('#dialog').innerText(),/sets/);
@@ -377,5 +377,26 @@ test('adaptive coach previews a specific local adjustment without writing until 
  const after=await storage(page);assert.deepEqual(after.lifts,before.lifts);
  assert.deepEqual(after.runs,before.runs);assert.deepEqual(after.moves,before.moves);
  assert.ok(Object.values(after.overrides).some(p=>p.moves.some(m=>/carry/i.test(m[0])&&m[1]===1)));
+ await noErrors(errors);await context.close();
+});
+
+
+test('stimulus advice stays collapsible and new prep checks persist after reopening',async()=>{
+ const data=fresh();
+ data.lifts=['2026-12-27','2026-12-31'].map((date,i)=>({id:'stimulus-fixture-'+i,date,session:'Example press',role:'push',finished:true,effort:5,limiters:['None'],exercises:[{name:'Dumbbell bench press',exerciseId:'dumbbell-bench-press',category:'A1',unit:'reps',target:8,sets:Array.from({length:3},()=>({done:true,reps:9,weight:50}))}]}));
+ const {page,context,errors}=await newPage(390,data,base,false,'2027-01-05T10:00:00-05:00');
+ const card=page.getByRole('region',{name:'Adaptive coaching'});
+ assert.match(await card.innerText(),/Ready for a little more/);await card.locator('.coach-toggle').click();
+ assert.match(await card.innerText(),/smallest weight increase/);await card.locator('[data-disclosure="coach-evidence"]>summary').click();assert.match(await card.innerText(),/50 × 9/);
+ assert.deepEqual((await storage(page)).lifts.map(l=>({id:l.id,sets:l.exercises[0].sets})),data.lifts.map(l=>({id:l.id,sets:l.exercises[0].sets})));
+ await page.locator('[data-action="lift"]').first().click();
+ const warm=page.locator('[data-disclosure="warmup"]');await warm.locator('summary').click();const before=await warm.locator('.prep').allTextContents();
+ assert.equal(before.length,4);await warm.locator('[data-stage="warmup"]').nth(1).check();
+ await warm.getByRole('button',{name:'Guide'}).nth(1).click();assert.equal(await page.locator('.guide-steps li').count(),3);
+ await page.getByRole('button',{name:'Close dialog'}).click();
+ await nav(page,'Today');await page.locator('[data-action="lift"]').first().click();
+ const restored=page.locator('[data-disclosure="warmup"]');assert.deepEqual(await restored.locator('.prep').allTextContents(),before);
+ assert.equal(await restored.locator('[data-stage="warmup"]').nth(1).isChecked(),true);
+ assert.equal((await storage(page)).lifts.find(x=>x.date==='2027-01-05').prepVersion,3);
  await noErrors(errors);await context.close();
 });

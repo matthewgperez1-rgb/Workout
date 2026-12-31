@@ -368,3 +368,32 @@ test('multi-limiter feedback preserves legacy values, removes contradictory None
 test('adaptive coach uses every selected limiter and discomfort takes precedence',async()=>{const {adaptiveDecision}=await import('../modules/adaptive-coach.mjs');const d=fresh(),date='2027-01-14';d.lifts=['2027-01-11','2027-01-13'].map((date,i)=>({id:'multi'+i,date,finished:true,effort:6,exercises:[],...limiterFields(['Time','Grip'])}));assert.equal(adaptiveDecision(d,date).decision.id,'grip');d.lifts[1].limiters.push('Discomfort');assert.equal(adaptiveDecision(d,date).decision.id,'discomfort');assert.equal(adaptiveDecision(d,date).proposal,null);});
 
 test('coach plain-language card keeps recommendation short and evidence collapsed',async()=>{const {adaptivePanel,adaptiveDecision}=await import('../modules/adaptive-coach.mjs');const date='2027-01-14',data=fresh();data.lifts=[{id:'synthetic',date:'2027-01-13',finished:true,effort:6,notes:'Hand hurts',exercises:[]}];const result=adaptiveDecision(data,date);assert.equal(result.decision.id,'note-check');assert.ok(result.decision.action.split(/\s+/).length<=32);assert.equal(result.decision.title,'Still bothering you?');const html=adaptivePanel({data,today:date,selected:date},null);assert.match(html,/<details class="coach-card-details" data-disclosure="coach-card">/);assert.match(html,/<summary>Why\?<\/summary>/);assert.match(html,/<details class="compact-disclosure" data-disclosure="coach-evidence">/);assert.match(html,/get it checked/i);assert.match(html,/Your Jan 13 workout note mentioned discomfort\./);assert.doesNotMatch(html,/Review session|Last 14 days:|Rule-based training guidance|baseline days/);assert.equal(result.proposal,null);});
+
+
+test('stimulus checks need two comparable completed sessions and explicit clear feedback',async()=>{
+ const {adaptiveDecision}=await import('../modules/adaptive-coach.mjs');const d=fresh(),date='2027-01-05';
+ const lift=(id,date,reps=9,effort=5,weight=50)=>({id,date,role:'push',finished:true,effort,limiters:['None'],exercises:[{name:'Dumbbell bench press',exerciseId:'dumbbell-bench-press',category:'A1',unit:'reps',target:8,sets:Array.from({length:3},()=>({done:true,weight,reps}))}]});
+ d.lifts=[lift('a','2026-12-27'),lift('b','2026-12-31')];
+ const before=JSON.stringify(d);let a=adaptiveDecision(d,date);assert.equal(a.decision.id,'stimulus-low');assert.equal(a.proposal,null);assert.equal(a.stimulus.low.length,1);assert.equal(JSON.stringify(d),before);
+ d.lifts[1].limiters=[];assert.equal(adaptiveDecision(d,date).stimulus.low.length,0);
+ d.lifts[1].limiters=['None'];d.lifts[1].exercises[0].sets[0].done=false;assert.equal(adaptiveDecision(d,date).stimulus.low.length,0);
+ d.lifts[1]=lift('b','2026-12-31',9,5,45);assert.equal(adaptiveDecision(d,date).stimulus.low.length,0);
+ d.lifts[1]=lift('b','2026-12-31',10,7);a=adaptiveDecision(d,date);assert.equal(a.decision.id,'stimulus-progress');assert.equal(a.proposal,null);
+ d.lifts[1].notes='My grip struggled but no pain';assert.equal(adaptiveDecision(d,date).stimulus.low.length,0);
+ d.lifts[1].limiters=['Discomfort'];d.lifts[1].date='2027-01-04';assert.equal(adaptiveDecision(d,date).decision.id,'discomfort');
+ d.lifts=[lift('a','2026-12-27',8,7),lift('b','2026-12-31',8,7),lift('c','2027-01-04',8,7)];assert.equal(adaptiveDecision(d,date).decision.id,'stimulus-plateau');
+});
+
+test('prep v3 varies by training day with real technique guides and legacy checklist stays stable',async()=>{
+ const {prep,planned}=await import('../modules/january.mjs');
+ const legacy={date:'2026-12-31',role:'push',prepVersion:2,stages:{warmup:[0,1,2,3],cooldown:[0,1,2]}};
+ const before=structuredClone(legacy);
+ assert.deepEqual(prep(legacy).warmup.map(x=>x[0]),['Easy bike','Wall slide','Thoracic open book','Light ramp-up sets']);
+ assert.deepEqual(legacy,before);
+ for(const role of ['push','pull','legs','field','skill','full']){
+  const variants=Array.from({length:14},(_,i)=>prep({role,date:plus('2027-01-01',i),prepVersion:3}));
+  assert.ok(new Set(variants.map(x=>JSON.stringify(x.warmup))).size>=3,role);
+  for(const v of variants){assert.equal(v.warmup.length,4);assert.equal(v.cooldown.length,3);for(const [name] of [...v.warmup,...v.cooldown])assert.notEqual(profile(name).group,'Custom',name);}
+ }
+ const a=planned('2027-01-05'),b=planned('2027-01-28');assert.equal(a.moves.find(m=>m[0]==='Neutral-grip pull-up')[2],4);assert.match(a.moves.find(m=>m[0]==='Dumbbell bench press')[4],/55–65/);assert.equal(b.moves.find(m=>m[0]==='Neutral-grip pull-up')[2],3);
+});

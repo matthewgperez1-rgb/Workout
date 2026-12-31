@@ -1,9 +1,10 @@
-const CACHE='training-log-v8.0.3';
+const CACHE='training-log-v8.1.0';
 const CORE=['./modules/feedback.mjs','./modules/adaptive-coach.mjs','./modules/athlete-intelligence.mjs','./modules/performance-review.mjs','./modules/device-match.mjs','./modules/workspace.mjs','./modules/intervals.mjs','./modules/cloud.mjs','./modules/cloud-config.mjs','./modules/vendor/supabase.js','./modules/january.mjs','./modules/review.mjs','./modules/pacer.mjs','./assets/athlete.webp','./modules/coach.mjs','./modules/blocks.mjs','./modules/field.mjs','./modules/hybrid.mjs','./assets/form.webp','./assets/form2.webp','./','./index.html','./app.css','./app.mjs','./program.mjs','./exercise-library.mjs','./apex-icon.svg','./apple-touch-icon.png','./manifest.webmanifest','./modules/dates.mjs','./modules/store.mjs','./modules/schedule.mjs','./modules/exercises.mjs','./modules/analytics.mjs','./modules/timer.mjs','./modules/backup.mjs','./modules/ui.mjs','./modules/views.mjs','./modules/training.mjs','./modules/run-plan.mjs','./modules/run-workouts.mjs','./modules/run-logging.mjs','./modules/run-ui.mjs','./assets/fonts/SpaceGrotesk.ttf','./assets/fonts/Manrope.ttf','./assets/apex-icon-180.png','./assets/apex-icon-192.png','./assets/apex-icon-512.png','./assets/apex-icon-maskable.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)));});
 self.addEventListener('message',e=>{if(e.data?.type==='ACTIVATE_UPDATE')self.skipWaiting();});
 self.addEventListener('activate',e=>{e.waitUntil((async()=>{for(const k of await caches.keys())if(k!==CACHE&&(k.startsWith('training-log-')||k.startsWith('range-board-')))await caches.delete(k);await self.clients.claim();})());});
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==self.location.origin)return;e.respondWith((async()=>{const cache=await caches.open(CACHE);const cached=await cache.match(e.request);if(cached)return cached;try{const r=await fetch(e.request);if(r.ok&&CORE.some(x=>new URL(x,self.registration.scope).pathname===u.pathname))await cache.put(e.request,r.clone());return r;}catch{if(e.request.mode==='navigate')return await cache.match('./index.html');return new Response('Offline asset unavailable',{status:503});}})());});
+
 
 
 
